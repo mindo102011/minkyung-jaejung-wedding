@@ -1,0 +1,1141 @@
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import confetti from 'canvas-confetti'
+import { Play, TrainFront, BusFront, Car, SquareParking } from 'lucide-react'
+import { useFadeIn } from './useFadeIn'
+import { weddingDate, couple, venue, transport, accountData, naverMapKeyId } from './config'
+
+const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토']
+
+const year = weddingDate.getFullYear()
+const month = weddingDate.getMonth() + 1
+const day = weddingDate.getDate()
+const weekday = weddingDate.getDay()
+const hours = weddingDate.getHours()
+const minutes = weddingDate.getMinutes()
+const pad = (n) => String(n).padStart(2, '0')
+
+const dateDot = `${year}. ${pad(month)}. ${pad(day)}`
+const timeKo = `${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}시${minutes ? ` ${minutes}분` : ''}`
+const timeEn = `${hours % 12 || 12}:${pad(minutes)}${hours < 12 ? 'AM' : 'PM'}`
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const textArea = document.createElement('textarea')
+    textArea.value = text
+    document.body.appendChild(textArea)
+    textArea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textArea)
+  }
+}
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    await copyText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <button className="account-copy" onClick={handleCopy}>
+      {copied ? '복사됨' : '복사하기'}
+    </button>
+  )
+}
+
+function CopyIcon({ text, label }) {
+  return (
+    <button className="copy-icon" onClick={() => copyText(text)} aria-label={label}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+  )
+}
+
+function AccountAccordion({ data }) {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div className="account-toggle">
+      <button className="account-toggle-btn" onClick={() => setIsOpen(!isOpen)}>
+        <span>{data.label}</span>
+        <motion.svg
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ duration: 0.3 }}
+          className="account-chevron"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </motion.svg>
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div className="account-list">
+              {data.accounts.map((acc, i) => (
+                <div key={i} className="account-row">
+                  <div className="account-info-col">
+                    <span className="account-label">{acc.relation}</span>
+                    <span className="account-name">{acc.name}</span>
+                    <span className="account-number">{acc.bank}{acc.bank ? ' ' : ''}{acc.account}</span>
+                  </div>
+                  <CopyButton text={acc.raw} />
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function AttendanceForm() {
+  const [side, setSide] = useState('')
+  const [attending, setAttending] = useState('')
+  const [count, setCount] = useState('1')
+  const [name, setName] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const [errors, setErrors] = useState({})
+  const successRef = useRef(null)
+
+  const handleSubmit = () => {
+    const newErrors = {}
+    if (!side) newErrors.side = '구분을 선택해주세요'
+    if (!attending) newErrors.attending = '참석 여부를 선택해주세요'
+    if (!name.trim()) newErrors.name = '이름을 입력해주세요'
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      return
+    }
+    // TODO: 스프레드시트 연동 (현재는 UI만 동작)
+    setSubmitted(true)
+  }
+
+  if (submitted) {
+    return (
+      <motion.div
+        ref={successRef}
+        className="attendance-success"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        onAnimationComplete={() => successRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+      >
+        <div className="attendance-success-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#e8888a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+        <p className="attendance-success-text">
+          {attending === 'yes' ? '참석 의사가 전달되었습니다.' : '소중한 답변 감사합니다.'}
+        </p>
+        <p className="attendance-success-sub">
+          {attending === 'yes'
+            ? '당일 뵙겠습니다. 감사합니다.'
+            : '마음만으로도 충분히 감사드립니다.'}
+        </p>
+      </motion.div>
+    )
+  }
+
+  return (
+    <div className="attendance-form">
+      <div className="attendance-field">
+        <label className="attendance-label">구분</label>
+        <div className="attendance-options">
+          <button className={`attendance-option${side === 'groom' ? ' selected' : ''}`} onClick={() => { setSide('groom'); setErrors(e => ({ ...e, side: undefined })) }}>신랑측</button>
+          <button className={`attendance-option${side === 'bride' ? ' selected' : ''}`} onClick={() => { setSide('bride'); setErrors(e => ({ ...e, side: undefined })) }}>신부측</button>
+        </div>
+        {errors.side && <p className="attendance-error">{errors.side}</p>}
+      </div>
+      <div className="attendance-field">
+        <label className="attendance-label">참석 여부</label>
+        <div className="attendance-options">
+          <button className={`attendance-option${attending === 'yes' ? ' selected' : ''}`} onClick={() => { setAttending('yes'); setErrors(e => ({ ...e, attending: undefined })) }}>참석할게요</button>
+          <button className={`attendance-option${attending === 'no' ? ' selected' : ''}`} onClick={() => { setAttending('no'); setErrors(e => ({ ...e, attending: undefined })) }}>참석이 어려워요</button>
+        </div>
+        {errors.attending && <p className="attendance-error">{errors.attending}</p>}
+      </div>
+      <div className={`attendance-collapse${attending === 'yes' ? ' open' : ''}`}>
+        <div className="attendance-collapse-inner">
+          <div className="attendance-field">
+            <label className="attendance-label">참석 인원</label>
+            <select className="attendance-select" value={count} onChange={(e) => setCount(e.target.value)}>
+              {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}명</option>)}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div className="attendance-field">
+        <label className="attendance-label">이름</label>
+        <input className="attendance-input" type="text" placeholder="이름을 입력해주세요" value={name} onChange={(e) => { setName(e.target.value); setErrors(er => ({ ...er, name: undefined })) }} />
+        {errors.name && <p className="attendance-error">{errors.name}</p>}
+      </div>
+      <button className="attendance-submit" onClick={handleSubmit}>참석 의사 전달하기</button>
+    </div>
+  )
+}
+
+const MONTH_NAMES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+function Calendar() {
+  const firstDay = new Date(year, month - 1, 1).getDay()
+  const daysInMonth = new Date(year, month, 0).getDate()
+
+  return (
+    <div className="calendar-grid">
+      <div className="calendar-header">
+        {DAY_NAMES.map((d) => (
+          <span key={d} className={`cal-day-name ${d === '일' ? 'sunday' : ''}`}>
+            {d}
+          </span>
+        ))}
+      </div>
+      <div className="calendar-body">
+        {Array.from({ length: firstDay }, (_, i) => (
+          <span key={`empty-${i}`} className="cal-day empty" />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
+          <span
+            key={d}
+            className={`cal-day ${d === day ? 'highlight' : ''} ${(d + firstDay - 1) % 7 === 0 ? 'sunday' : ''}`}
+          >
+            {d === day && (
+              // 손으로 동그라미 친 느낌의 표시
+              <svg className="cal-circle" viewBox="0 0 60 60" aria-hidden="true">
+                <path d="M45 13C36 5 15 6 9 21 3 37 17 53 33 52 50 51 57 35 51 21 47 12 38 8 26 10" pathLength="1" />
+              </svg>
+            )}
+            <span className="cal-day-num">{d}</span>
+            {d === day && <span className="cal-highlight-time">{timeEn.replace(/(AM|PM)$/, ' $1')}</span>}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+
+// 일요일 시작 달력 칸 (앞뒤로 지난달·다음달 날짜를 채워 주 단위로 맞춤)
+function monthCells(y, m) {
+  const lead = new Date(y, m - 1, 1).getDay()
+  const total = new Date(y, m, 0).getDate()
+  const prevTotal = new Date(y, m - 1, 0).getDate()
+  const cells = []
+  for (let i = lead; i > 0; i--) cells.push({ d: prevTotal - i + 1, out: true })
+  for (let d = 1; d <= total; d++) cells.push({ d, out: false })
+  for (let d = 1; cells.length % 7; d++) cells.push({ d, out: true })
+  return cells
+}
+
+// B안 달력: 포스터 스타일 (큰 영문 월 + 칸 나뉜 달력)
+function PosterCalendar() {
+  const yearStr = String(year)
+
+  return (
+    <div className="poster-cal">
+      <div className="poster-top">
+        <span className="poster-month">{month}월</span>
+        <div className="poster-meta">
+          <span className="poster-month-num">{pad(month)}</span>
+          <span className="poster-year">
+            {yearStr.slice(0, 2)}
+            <br />
+            {yearStr.slice(2)}
+          </span>
+        </div>
+      </div>
+
+      <div className="poster-grid">
+        {DAY_NAMES.map((w) => <span key={w} className="poster-head">{w}</span>)}
+        {monthCells(year, month).map((c, i) => {
+          const isDay = !c.out && c.d === day
+          return (
+            <span key={i} className={`poster-cell ${c.out ? 'out' : ''} ${isDay ? 'wedding' : ''}`}>
+              {isDay && <span className="poster-dot" aria-hidden="true" />}
+              <span className="poster-num">{c.d}</span>
+              {isDay && <span className="poster-time">{hours < 12 ? '오전' : '오후'} {hours % 12 || 12}:{pad(minutes)}</span>}
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// C안 달력: 깔끔한 벽걸이 달력 스타일 (예식 일시 + 가는 가로줄)
+function MinimalCalendar() {
+  const cells = monthCells(year, month)
+
+  return (
+    <div className="mc">
+      <p className="mc-date">
+        {year}년 {month}월 {day}일 {DAY_NAMES[weekday]}요일 {timeKo}
+      </p>
+      <div className="mc-week">
+        {DAY_NAMES.map((w) => <span key={w}>{w}</span>)}
+      </div>
+      <div className="mc-grid">
+        {cells.map((c, i) => {
+          const isDay = !c.out && c.d === day
+          return (
+            <span key={i} className={`mc-cell ${c.out ? 'out' : ''} ${isDay ? 'wedding' : ''}`}>
+              {isDay ? (
+                <span className="mc-num">
+                  {/* 시안 A 처럼 손으로 동그라미 친 표시 */}
+                  <svg className="mc-circle" viewBox="0 0 60 60" aria-hidden="true">
+                    <path d="M45 13C36 5 15 6 9 21 3 37 17 53 33 52 50 51 57 35 51 21 47 12 38 8 26 10" pathLength="1" />
+                  </svg>
+                  {c.d}
+                  <span className="mc-time">{hours < 12 ? '오전' : '오후'} {hours % 12 || 12}:{pad(minutes)}</span>
+                </span>
+              ) : (
+                c.d
+              )}
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const GALLERY_COUNT = 30
+const GALLERY_PREVIEW = 10
+// 3:4 썸네일에서 얼굴이 잘리는 사진은 보이는 위치를 따로 지정 (사진 번호: object-position)
+const GALLERY_POSITION = { 6: 'center top', 12: 'center top', 16: 'center top', 23: 'center 40%', 24: 'center 25%', 25: 'center 35%', 26: 'center 85%', 27: 'center 70%', 29: 'center 80%', 30: 'center 85%' }
+// 가로 사진은 그리드 한 줄을 통째로 쓰고, 지정한 사진 번호 뒤에 배치 (가로 사진 번호: 앞 사진 번호)
+const GALLERY_WIDE = { 27: 6 }
+// B안: 주소 뒤에 ?gallery=b 를 붙이면 2열 갤러리 + 표지 미러볼이 빙글빙글 도는 버전 + 포스터 달력
+const variantParam = new URLSearchParams(window.location.search).get('gallery')
+const isVariantB = variantParam === 'b'
+// C안: 주소 뒤에 ?gallery=c 를 붙이면 깔끔한 벽걸이 스타일 달력 + 캐러셀 갤러리
+const isVariantC = variantParam === 'c'
+const galleryVariant = isVariantB ? 'masonry' : isVariantC ? 'slides' : 'grid'
+const galleryOrder = Array.from({ length: GALLERY_COUNT }, (_, i) => i + 1)
+  .filter((n) => !GALLERY_WIDE[n])
+  .flatMap((n) => [n, ...Object.keys(GALLERY_WIDE).filter((w) => GALLERY_WIDE[w] === n).map(Number)])
+const galleryPhotos = galleryOrder.map((num) => {
+  const n = pad(num)
+  return {
+    thumb: GALLERY_WIDE[num] ? `/image/gallery-web/${n}.jpg` : `/image/gallery-web/thumb/${n}.jpg`,
+    md: `/image/gallery-web/md/${n}.jpg`,
+    full: `/image/gallery-web/${n}.jpg`,
+    position: GALLERY_POSITION[num],
+    wide: Boolean(GALLERY_WIDE[num]),
+  }
+})
+
+// C안 갤러리: 큰 사진 한 장 + 좌우 넘기기 + 아래 썸네일 줄 (캐러셀)
+function GalleryCarousel() {
+  const photos = galleryPhotos
+  const [index, setIndex] = useState(0)
+  // 화살표: 첫 장에서는 계속 보이고, 한 번 넘긴 뒤부터는 보였다가 1초 후 사라짐
+  const [navVisible, setNavVisible] = useState(true)
+  const navTimer = useRef(null)
+  const trackRef = useRef(null)
+  const thumbsRef = useRef(null)
+
+  const flashNav = () => {
+    setNavVisible(true)
+    clearTimeout(navTimer.current)
+    navTimer.current = setTimeout(() => setNavVisible(false), 1000)
+  }
+  useEffect(() => () => clearTimeout(navTimer.current), [])
+
+  const go = (i) => {
+    const track = trackRef.current
+    const next = (i + photos.length) % photos.length
+    track.scrollTo({ left: next * track.clientWidth, behavior: 'smooth' })
+  }
+
+  // 손으로 넘겨도 현재 위치를 따라감
+  const onScroll = () => {
+    const track = trackRef.current
+    const i = Math.round(track.scrollLeft / track.clientWidth)
+    if (i !== index) {
+      setIndex(i)
+      flashNav()
+    }
+  }
+
+  // 선택된 썸네일을 썸네일 줄 가운데로 (페이지 전체는 움직이지 않게 줄 안에서만 스크롤)
+  useEffect(() => {
+    const strip = thumbsRef.current
+    const thumb = strip?.children[index]
+    if (!thumb) return
+    strip.scrollTo({ left: thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2, behavior: 'smooth' })
+  }, [index])
+
+  return (
+    <div className="carousel fade-in" style={{ transitionDelay: '0.2s' }}>
+      {/* 화살표가 숨겨진 뒤에도 사진을 만지면 다시 잠깐 보여줌 (첫 장에서 아직 안 넘겼으면 그대로 유지) */}
+      <div className={`carousel-main ${navVisible ? '' : 'nav-hidden'}`} onPointerDown={() => !navVisible && flashNav()}>
+        <div className="carousel-track" ref={trackRef} onScroll={onScroll}>
+          {photos.map((p, i) => (
+            <div key={p.md} className="carousel-slide">
+              <img src={p.wide ? p.full : p.md} alt={`웨딩 사진 ${i + 1}`} loading={i < 2 ? 'eager' : 'lazy'} />
+            </div>
+          ))}
+        </div>
+        {/* <span className="carousel-count">
+          {index + 1} / {photos.length}
+        </span> */}
+        <button className="carousel-nav prev" onClick={() => go(index - 1)} aria-label="이전 사진">
+          <svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg>
+        </button>
+        <button className="carousel-nav next" onClick={() => go(index + 1)} aria-label="다음 사진">
+          <svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" /></svg>
+        </button>
+      </div>
+      <div className="carousel-thumbs" ref={thumbsRef}>
+        {photos.map((p, i) => (
+          <button
+            key={p.thumb}
+            className={`carousel-thumb ${i === index ? 'active' : ''}`}
+            onClick={() => go(i)}
+            aria-label={`${i + 1}번 사진 보기`}
+          >
+            <img src={p.thumb} alt="" loading="lazy" style={{ objectPosition: p.position }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Gallery() {
+  const [expanded, setExpanded] = useState(false)
+  const [current, setCurrent] = useState(null)
+  // 접힌 높이 / 전체 높이 (px). 사진은 항상 다 그려두고 높이만 접었다 펼침
+  const [heights, setHeights] = useState({ collapsed: null, full: null })
+  const boxRef = useRef(null)
+  const photos = galleryPhotos
+  // 마지막 줄이 2장만 남으면 빈칸 없이 반반으로 크게 채움
+  const lastWide = photos.findLastIndex((p) => p.wide)
+  const halfFrom = (photos.length - lastWide - 1) % 3 === 2 ? photos.length - 2 : photos.length
+
+  // 2열: 가로 사진은 두 열을 가로질러 크게 놓고, 그 사이 구간은 왼쪽·오른쪽 번갈아 같은 비율(2:3)로 쌓음
+  const segments = []
+  photos.forEach((p, i) => {
+    const item = { ...p, index: i }
+    if (p.wide) {
+      segments.push({ wide: item })
+      return
+    }
+    let seg = segments[segments.length - 1]
+    if (!seg || seg.wide) {
+      seg = { columns: [[], []] }
+      segments.push(seg)
+    }
+    seg.columns[(seg.columns[0].length + seg.columns[1].length) % 2].push(item)
+  })
+
+  // 접힌 상태: GALLERY_PREVIEW 번째 사진의 60% 지점에서 잘라 아래로 흐려지게
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const measure = () => {
+      const last = box.querySelector(`[data-index="${GALLERY_PREVIEW - 1}"]`)
+      const boxTop = box.getBoundingClientRect().top
+      const rect = last.getBoundingClientRect()
+      const next = { collapsed: rect.top - boxTop + rect.height * 0.6, full: box.scrollHeight }
+      setHeights((prev) => (prev.collapsed === next.collapsed && prev.full === next.full ? prev : next))
+    }
+    measure()
+    // 접고 펼 때 바깥 상자 크기는 바뀌므로, 안쪽 사진 영역의 크기 변화만 감지
+    const observer = new ResizeObserver(measure)
+    observer.observe(box.firstElementChild)
+    return () => observer.disconnect()
+  }, [])
+
+  const move = (dir) => setCurrent((i) => (i + dir + GALLERY_COUNT) % GALLERY_COUNT)
+
+  useEffect(() => {
+    if (current === null) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setCurrent(null)
+      if (e.key === 'ArrowLeft') move(-1)
+      if (e.key === 'ArrowRight') move(1)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [current])
+
+  return (
+    <>
+      {/* fade-in 은 useFadeIn 이 클래스를 직접 붙이므로, 다시 그려질 때 className 이 바뀌지 않는 바깥 요소에 둠 */}
+      <div className="gallery-reveal fade-in" style={{ transitionDelay: '0.2s' }}>
+      <div
+        ref={boxRef}
+        className={`gallery-collapse ${expanded ? 'expanded' : ''}`}
+        style={{ maxHeight: (expanded ? heights.full : heights.collapsed) ?? undefined }}
+      >
+      {galleryVariant === 'masonry' ? (
+        <div className="gallery-masonry">
+          {segments.map((seg, s) =>
+            seg.wide ? (
+              <button key={seg.wide.md} data-index={seg.wide.index} className="gallery-masonry-item wide" onClick={() => setCurrent(seg.wide.index)}>
+                <img src={seg.wide.full} alt={`웨딩 사진 ${seg.wide.index + 1}`} loading="lazy" style={{ objectPosition: seg.wide.position }} />
+              </button>
+            ) : (
+              <div key={s} className="gallery-masonry-row">
+                {seg.columns.map((col, c) => (
+                  <div key={c} className="gallery-masonry-col">
+                    {col.map((p) => (
+                      <button key={p.md} data-index={p.index} className="gallery-masonry-item" onClick={() => setCurrent(p.index)}>
+                        <img src={p.md} alt={`웨딩 사진 ${p.index + 1}`} loading="lazy" style={{ objectPosition: p.position }} />
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+        </div>
+      ) : (
+        <div className="gallery-grid">
+          {photos.map((p, i) => (
+            <button key={p.thumb} data-index={i} className={`gallery-item ${p.wide ? 'wide' : ''} ${i >= halfFrom ? 'half' : ''}`} onClick={() => setCurrent(i)}>
+              <img src={p.thumb} alt={`웨딩 사진 ${i + 1}`} loading="lazy" style={{ objectPosition: p.position }} />
+            </button>
+          ))}
+        </div>
+      )}
+      </div>
+      </div>
+      {!expanded && (
+        <button className="gallery-more" onClick={() => setExpanded(true)}>
+          사진 더보기
+        </button>
+      )}
+
+      <AnimatePresence>
+        {current !== null && (
+          <motion.div
+            className="lightbox"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setCurrent(null)}
+          >
+            <motion.img
+              key={current}
+              className="lightbox-img"
+              src={galleryPhotos[current].full}
+              alt={`웨딩 사진 ${current + 1}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.6}
+              onDragEnd={(_, info) => {
+                if (info.offset.x < -60) move(1)
+                else if (info.offset.x > 60) move(-1)
+              }}
+              onClick={(e) => e.stopPropagation()}
+            />
+            <button className="lightbox-close" onClick={() => setCurrent(null)} aria-label="닫기">×</button>
+            <button className="lightbox-nav prev" onClick={(e) => { e.stopPropagation(); move(-1) }} aria-label="이전 사진">‹</button>
+            <button className="lightbox-nav next" onClick={(e) => { e.stopPropagation(); move(1) }} aria-label="다음 사진">›</button>
+            <p className="lightbox-counter">{current + 1} / {GALLERY_COUNT}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
+
+// 인사말 일러스트(02_illustration.png, 1022×1398)를 영역별로 잘라 따로 움직임. 좌표는 원본 px
+const ILLUST_W = 1022
+const ILLUST_H = 1398
+const pct = (v, total) => `${((v / total) * 100).toFixed(2)}%`
+const illustBox = (x1, y1, x2, y2) =>
+  `inset(${pct(y1, ILLUST_H)} ${pct(ILLUST_W - x2, ILLUST_W)} ${pct(ILLUST_H - y2, ILLUST_H)} ${pct(x1, ILLUST_W)})`
+const illustOrigin = (x, y) => `${pct(x, ILLUST_W)} ${pct(y, ILLUST_H)}`
+// 신랑·신부(면사포 포함). 주변 하트는 빠지도록 다각형으로 감쌈
+const ILLUST_COUPLE = `polygon(${[[350, 700], [380, 520], [700, 430], [820, 430], [820, 1350], [270, 1350], [110, 1060], [200, 900]]
+  .map(([x, y]) => `${pct(x, ILLUST_W)} ${pct(y, ILLUST_H)}`)
+  .join(', ')})`
+const ILLUST_HEARTS = [
+  [185, 360, 290, 465],
+  [850, 368, 948, 467],
+  [80, 625, 172, 712],
+  [905, 728, 990, 820],
+  [35, 910, 125, 1003],
+  [885, 1035, 972, 1122],
+]
+
+function DancingIllustration() {
+  const src = '/image/02_illustration.png'
+  return (
+    <div className="dancing-illust" role="img" aria-label="춤추는 신랑 신부 일러스트">
+      {/* 크기를 잡아주는 투명한 바탕 */}
+      <img className="dancing-illust-base" src={src} alt="" />
+      <img
+        className="dancing-illust-layer disco"
+        src={src}
+        alt=""
+        style={{ clipPath: illustBox(360, 0, 700, 415), transformOrigin: illustOrigin(530, 70) }}
+      />
+      <img
+        className="dancing-illust-layer couple"
+        src={src}
+        alt=""
+        style={{ clipPath: ILLUST_COUPLE, transformOrigin: illustOrigin(560, 1340) }}
+      />
+      {ILLUST_HEARTS.map(([x1, y1, x2, y2], i) => (
+        <img
+          key={i}
+          className="dancing-illust-layer heart"
+          src={src}
+          alt=""
+          style={{
+            clipPath: illustBox(x1, y1, x2, y2),
+            transformOrigin: illustOrigin((x1 + x2) / 2, (y1 + y2) / 2),
+            animationDelay: `${i * 0.35}s`,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+const DOODLE_HEARTS = [
+  { left: '21.5%', top: '34.5%', size: '7%', rotate: -12, delay: '0s' },
+  { left: '18.5%', top: '48.5%', size: '5.5%', rotate: 8, delay: '-0.15s' },
+  { left: '23%', top: '63.5%', size: '6.5%', rotate: -6, delay: '-0.3s' },
+  { left: '74%', top: '30.5%', size: '6%', rotate: 10, delay: '-0.1s' },
+  { left: '80%', top: '47%', size: '6.5%', rotate: -10, delay: '-0.25s' },
+]
+
+// 디스코볼 위도선 (구 위의 수평 원을 아래쪽 호로 표현)
+const DISCO_LATITUDES = [-17, -6, 6, 17].map((dy) => {
+  const rx = Math.sqrt(26 * 26 - dy * dy)
+  return `M${(50 - rx).toFixed(2)} ${100 + dy} A${rx.toFixed(2)} ${(rx * 0.2).toFixed(2)} 0 0 0 ${(50 + rx).toFixed(2)} ${100 + dy}`
+})
+
+// 디스코볼 빛줄기: [각도, 길이, 그룹] — 두 그룹이 번갈아 깜빡임
+const DISCO_RAYS = [
+  [-150, 10, 'a'], [-30, 10, 'a'], [150, 10, 'a'], [30, 10, 'a'],
+  [180, 6, 'b'], [0, 6, 'b'], [112, 6, 'b'], [68, 6, 'b'],
+].map(([deg, len, group]) => {
+  const rad = (deg * Math.PI) / 180
+  const p = (r) => `${(50 + Math.cos(rad) * r).toFixed(2)} ${(100 + Math.sin(rad) * r).toFixed(2)}`
+  return [`M${p(33)} L${p(33 + len)}`, group]
+})
+
+// 미러볼 회전: 경도선을 구 둘레로 이동시켜 도는 것처럼 보이게 함 (앞면 반구만 그림)
+const DISCO_MERIDIAN_STEP = 30
+const DISCO_SPIN_SECONDS = 12
+
+function discoMeridians(phase) {
+  const paths = []
+  for (let deg = -90 + (phase % DISCO_MERIDIAN_STEP); deg < 90; deg += DISCO_MERIDIAN_STEP) {
+    const rx = 26 * Math.sin((deg * Math.PI) / 180)
+    paths.push(`M50 74 A${Math.abs(rx).toFixed(2)} 26 0 0 ${rx > 0 ? 1 : 0} 50 126`)
+  }
+  return paths
+}
+
+function SpinningMeridians() {
+  const [phase, setPhase] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame
+    let last = 0
+    const start = performance.now()
+    const tick = (now) => {
+      // 손그림 스톱모션 느낌을 위해 초당 12프레임으로 끊어서 갱신
+      if (now - last >= 1000 / 12) {
+        last = now
+        setPhase((((now - start) / 1000) * 360) / DISCO_SPIN_SECONDS)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return discoMeridians(phase).map((d, i) => <path key={i} d={d} strokeWidth="1.3" />)
+}
+
+// 설정 문구에서 **굵게** 표시한 부분을 <strong> 으로 바꿔줌
+function richText(text) {
+  return text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+}
+
+function CoverDoodles() {
+  return (
+    <div className="cover-doodles" aria-hidden="true">
+      <svg width="0" height="0" style={{ position: 'absolute' }}>
+        <filter id="sketchy-soft">
+          <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5" />
+          <feDisplacementMap in="SourceGraphic" scale="1.2" />
+        </filter>
+      </svg>
+
+      <div className={`doodle-disco ${isVariantB ? 'no-swing' : ''}`}>
+        <svg viewBox="0 35 100 115" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" filter="url(#sketchy-soft)">
+          <path d="M50 35 V71" strokeWidth="1.4" />
+          <rect x="45.5" y="69" width="9" height="6" rx="1.5" />
+
+          <circle cx="50" cy="100" r="26" />
+          {/* 경도선 */}
+          {isVariantB ? (
+            <SpinningMeridians />
+          ) : (
+            <>
+              <path d="M50 74 V126" strokeWidth="1.3" />
+              <ellipse cx="50" cy="100" rx="9.5" ry="26" strokeWidth="1.3" />
+              <ellipse cx="50" cy="100" rx="18.5" ry="26" strokeWidth="1.3" />
+            </>
+          )}
+          {/* 위도선 */}
+          {DISCO_LATITUDES.map((d) => <path key={d} d={d} strokeWidth="1.3" />)}
+
+          {DISCO_RAYS.map(([d, group]) => (
+            <path key={d} d={d} className={`disco-ray disco-ray-${group}`} />
+          ))}
+        </svg>
+      </div>
+
+      {DOODLE_HEARTS.map((h, i) => (
+        <svg
+          key={i}
+          className="doodle-heart"
+          viewBox="0 0 24 22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ left: h.left, top: h.top, width: h.size, '--r': `${h.rotate}deg`, animationDelay: h.delay }}
+        >
+          <path d="M12.4 20.3C8.2 17.1 2.6 13.2 2.2 8.1 1.9 4.7 4.4 2.4 7.3 2.6c2.3.2 3.9 1.8 4.7 3.8.9-2.2 2.7-3.9 5.1-4 2.9-.1 5 2.2 4.8 5.4-.3 4.8-5.5 8.9-10.4 12.9" />
+        </svg>
+      ))}
+    </div>
+  )
+}
+
+// 네이버 지도 스크립트는 한 번만 불러옴
+let naverMapsLoader = null
+function loadNaverMaps() {
+  if (window.naver?.maps) return Promise.resolve(window.naver.maps)
+  if (!naverMapsLoader) {
+    naverMapsLoader = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${naverMapKeyId}`
+      script.onload = () => resolve(window.naver.maps)
+      script.onerror = reject
+      document.head.appendChild(script)
+    })
+  }
+  return naverMapsLoader
+}
+
+// C안 약도: 네이버 지도 (키가 없거나 불러오기 실패하면 약도 이미지로 대신)
+function NaverMap({ fallback }) {
+  const boxRef = useRef(null)
+  const [failed, setFailed] = useState(!naverMapKeyId)
+
+  useEffect(() => {
+    if (failed) return
+    let cancelled = false
+    loadNaverMaps()
+      .then((maps) => {
+        if (cancelled || !boxRef.current) return
+        const position = new maps.LatLng(venue.lat, venue.lng)
+        const map = new maps.Map(boxRef.current, {
+          center: position,
+          zoom: 16,
+          // 페이지를 내리다가 지도에 걸려 멈추지 않도록, 지도 이동은 두 손가락 대신 버튼·확대축소만
+          draggable: false,
+          scrollWheel: false,
+          pinchZoom: false,
+          zoomControl: true,
+          zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
+        })
+        new maps.Marker({ position, map })
+      })
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [failed])
+
+  if (failed) return fallback
+  return <div ref={boxRef} className="naver-map" role="img" aria-label={`${venue.name} 위치 지도`} />
+}
+
+function Wedding() {
+  const wrapperRef = useFadeIn()
+  const [isMuted, setIsMuted] = useState(true)
+  const audioRef = useRef(null)
+
+  useEffect(() => {
+    const audio = new Audio('/music/alex-morgan-stride-piano-sunny-cafe-568149.mp3')
+    audio.loop = true
+    audio.volume = 0.4
+    audio.preload = 'auto'
+    audio.load()
+    audioRef.current = audio
+
+    const playOnInteraction = () => {
+      events.forEach(e => window.removeEventListener(e, playOnInteraction))
+      audio.currentTime = 0
+      audio.play().then(() => setIsMuted(false)).catch(() => {})
+    }
+    const events = ['touchstart', 'click']
+    events.forEach(e => window.addEventListener(e, playOnInteraction))
+
+    return () => {
+      audio.pause()
+      events.forEach(e => window.removeEventListener(e, playOnInteraction))
+    }
+  }, [])
+
+  const toggleMute = () => {
+    if (!audioRef.current) return
+    if (isMuted) {
+      audioRef.current.play().catch(() => {})
+      audioRef.current.muted = false
+    } else {
+      audioRef.current.muted = true
+    }
+    setIsMuted(!isMuted)
+  }
+
+  const calculateTimeLeft = () => {
+    const now = new Date()
+    const diff = weddingDate - now
+    if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 }
+    return {
+      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+      minutes: Math.floor((diff / (1000 * 60)) % 60),
+      seconds: Math.floor((diff / 1000) % 60),
+    }
+  }
+
+  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft)
+
+  useEffect(() => {
+    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const colors = ['#e8888a', '#f0c8a0', '#d4c8bc', '#f5ddd0']
+    const duration = 2500
+    const end = Date.now() + duration
+    let frameId
+    let tick = 0
+
+    const frame = () => {
+      // 4프레임마다 한 번씩만 뿌려서 양을 줄임
+      if (tick++ % 4 !== 0) {
+        if (Date.now() < end) frameId = requestAnimationFrame(frame)
+        return
+      }
+      confetti({
+        particleCount: 1,
+        angle: 80,
+        spread: 60,
+        origin: { x: 0.25, y: 1 },
+        colors,
+        ticks: 400,
+        gravity: 0.4,
+        scalar: 0.7,
+        startVelocity: 70,
+        opacity: 0.6,
+      })
+      confetti({
+        particleCount: 1,
+        angle: 100,
+        spread: 60,
+        origin: { x: 0.75, y: 1 },
+        colors,
+        ticks: 400,
+        gravity: 0.4,
+        scalar: 0.7,
+        startVelocity: 70,
+        opacity: 0.6,
+      })
+      if (Date.now() < end) frameId = requestAnimationFrame(frame)
+    }
+    frame()
+    return () => cancelAnimationFrame(frameId)
+  }, [])
+
+  const { groom, bride } = couple
+  const mapQuery = encodeURIComponent(venue.name)
+
+  return (
+    <div className="wrapper" ref={wrapperRef}>
+      {/* 음악 토글 */}
+      <button className="music-toggle" onClick={toggleMute} aria-label={isMuted ? '음악 켜기' : '음악 끄기'}>
+        {isMuted ? (
+          <Play size={14} fill="currentColor" />
+        ) : (
+          <div className="audio-bars">
+            <span className="audio-bar bar-1" />
+            <span className="audio-bar bar-2" />
+            <span className="audio-bar bar-3" />
+            <span className="audio-bar bar-4" />
+            <span className="audio-bar bar-5" />
+          </div>
+        )}
+      </button>
+
+      {/* 표지 섹션 */}
+      <section className="section cover">
+        <div className="cover-image">
+          <img src="/image/cover.jpg" alt="웨딩 커버 사진" />
+        </div>
+        <CoverDoodles />
+        <div className="cover-content">
+          <p className="cover-subtitle cover-fade">We're getting married</p>
+          <div className="cover-bottom">
+            <p className="cover-save cover-fade" style={{ animationDelay: '0.2s' }}>Save the date</p>
+            <p className="cover-date cover-fade" style={{ animationDelay: '0.3s' }}>
+              {String(year).slice(2)}.{pad(month)}.{pad(day)}
+            </p>
+            <div className="cover-line cover-fade" style={{ animationDelay: '0.4s' }} />
+            <p className="cover-names cover-fade" style={{ animationDelay: '0.5s' }}>
+              {groom.name} <span className="cover-amp">&</span> {bride.name}
+            </p>
+            <p className="cover-time cover-fade" style={{ animationDelay: '0.6s' }}>
+              {DAY_NAMES[weekday]}요일 {timeKo}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 인사말 섹션 */}
+      <section className="section greeting">
+        <div className="section-inner">
+          <div className="greeting-illustration fade-in">
+            <DancingIllustration />
+          </div>
+          <p className="section-title-en fade-in">Invitation</p>
+          <h2 className="section-title handwritten fade-in" style={{ transitionDelay: '0.15s' }}>소중한 분들을 초대합니다</h2>
+          <img
+            className="greeting-handwriting fade-in"
+            style={{ transitionDelay: '0.4s' }}
+            src="/image/02_handwriting_centered_ruled.png"
+            alt="안녕하세요. 신랑 김재정, 신부 최민경입니다. 서로에게 가장 든든한 내 편을 만나 이제 한 집에서 살아가려 합니다. 둘이 합쳐 한 평생 잘 살아보겠습니다. 오셔서 맛있는 식사도 하시고, 저희의 새로운 출발을 응원해 주세요!"
+          />
+          <div className="greeting-parents fade-in" style={{ transitionDelay: '0.55s' }}>
+            <div className="parent-row">
+              <span className="parent-highlight">
+                {groom.fatherDeceased && <span className="parent-deceased">故</span>}
+                {groom.father}
+              </span>
+              <span className="parent-dot">·</span>
+              <span className="parent-highlight">{groom.mother}</span>
+              <span>의</span>
+              <span className="parent-relation">아들</span>
+              <strong>{groom.firstName}</strong>
+            </div>
+            <div className="parent-row">
+              <span className="parent-highlight">{bride.father}</span>
+              <span className="parent-dot">·</span>
+              <span className="parent-highlight">{bride.mother}</span>
+              <span>의</span>
+              <span className="parent-relation">딸</span>
+              <strong>{bride.firstName}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 달력 & 카운트다운 섹션 */}
+      <section className={`section calendar ${isVariantB ? 'poster' : ''} ${isVariantC ? 'minimal' : ''}`}>
+        <div className="section-inner">
+          <p className="section-title-en fade-in">Wedding Day</p>
+          {isVariantC ? (
+            <div className="fade-in" style={{ transitionDelay: '0.15s', width: '100%' }}>
+              <MinimalCalendar />
+            </div>
+          ) : isVariantB ? (
+            <>
+              <div className="fade-in" style={{ transitionDelay: '0.15s', width: '100%' }}>
+                <PosterCalendar />
+              </div>
+              <p className="calendar-date-label fade-in" style={{ transitionDelay: '0.25s' }}>
+                {year}년 {month}월 {day}일 {DAY_NAMES[weekday]}요일 {timeKo}
+              </p>
+            </>
+          ) : (
+            <div className="calendar-card fade-in" style={{ transitionDelay: '0.15s' }}>
+              <div className="calendar-month">
+                <span className="calendar-month-num">{month}</span>
+                <span className="calendar-month-en">{MONTH_NAMES_EN[month - 1]} {year}</span>
+              </div>
+              <p className="calendar-date-label">
+                {year}년 {month}월 {day}일 {DAY_NAMES[weekday]}요일 {timeKo}
+              </p>
+              <Calendar />
+            </div>
+          )}
+
+          <div className="countdown fade-in" style={{ transitionDelay: '0.3s' }}>
+            <div className="countdown-row">
+              {[
+                [timeLeft.days, '일'],
+                [String(timeLeft.hours).padStart(2, '0'), '시간'],
+                [String(timeLeft.minutes).padStart(2, '0'), '분'],
+                [String(timeLeft.seconds).padStart(2, '0'), '초'],
+              ].map(([value, unit]) => (
+                <div key={unit} className="countdown-item">
+                  <span className="countdown-number">{value}</span>
+                  <span className="countdown-unit">{unit}</span>
+                </div>
+              ))}
+            </div>
+            <p className="countdown-label">
+              {groom.firstName} <span className="countdown-heart">♥</span> {bride.firstName}의 결혼식이{' '}
+              <strong>{timeLeft.days}일</strong> 남았어요
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 오시는 길 섹션 */}
+      <section className="section location">
+        <div className="section-inner">
+          <p className="section-title-en fade-in">Location</p>
+          <h2 className="section-title fade-in" style={{ transitionDelay: '0.15s' }}>오시는 길</h2>
+          <div className="location-info fade-in" style={{ transitionDelay: '0.3s' }}>
+            <p className="location-venue">{venue.name}</p>
+            <p className="location-hall">{venue.hall}</p>
+            <div className="location-contact">
+              <p className="location-address">
+                {venue.address}
+                <CopyIcon text={venue.address} label="주소 복사" />
+              </p>
+              {venue.jibun && <p className="location-jibun">(지번) {venue.jibun}</p>}
+              <p className="location-tel">
+                Tel. {venue.tel}
+                <CopyIcon text={venue.tel} label="전화번호 복사" />
+              </p>
+            </div>
+          </div>
+          {/* fade-in 은 처음 그려질 때만 붙으므로, 지도↔약도 이미지가 나중에 바뀌어도 보이도록 바깥 틀에 둠 */}
+          <div className="location-map-wrap fade-in" style={{ transitionDelay: '0.4s' }}>
+            {(() => {
+              const mapImage = (
+                <img
+                  className="location-map"
+                  src="/image/08_map.png"
+                  alt="약도: 수인분당선 수원시청역 2번 출구 근처 더앙코르웨딩 (벽산그랜드코아·서울보증보험 버스 하차)"
+                />
+              )
+              // C안은 네이버 지도, 나머지는 약도 이미지
+              return isVariantC ? <NaverMap fallback={mapImage} /> : mapImage
+            })()}
+          </div>
+          <div className="map-buttons fade-in" style={{ transitionDelay: '0.45s' }}>
+            <a href={`https://map.naver.com/p/search/${mapQuery}`} target="_blank" rel="noopener noreferrer" className="map-btn">
+              <svg className="map-btn-icon" viewBox="0 0 18 18" fill="none"><path d="M11.1 10.8 7.4 5.4H5.4v7.2h1.5V7.2l3.7 5.4h2V5.4h-1.5v5.4Z" fill="#03C75A"/></svg>
+              네이버 지도
+            </a>
+            <a href={`https://map.kakao.com/link/search/${mapQuery}`} target="_blank" rel="noopener noreferrer" className="map-btn">
+              <img src="https://map.kakao.com/favicon.ico" alt="" className="map-btn-icon" />
+              카카오맵
+            </a>
+          </div>
+          <div className="location-guide fade-in" style={{ transitionDelay: '0.6s' }}>
+            {transport.subway && (
+              <div className="guide-block">
+                <p className="guide-title"><TrainFront size={14} /> 지하철</p>
+                {transport.subway.map((t, i) => <p key={i} className="guide-text">{richText(t)}</p>)}
+              </div>
+            )}
+            {transport.bus && (
+              <div className="guide-block">
+                <p className="guide-title"><BusFront size={14} /> 버스</p>
+                {transport.bus.map((t, i) => (
+                  <div key={i} className="guide-item">
+                    <p className="guide-text">• {richText(t.stop)}</p>
+                    <p className="guide-text guide-sub">{t.routes}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {transport.car && (
+              <div className="guide-block">
+                <p className="guide-title"><Car size={14} /> 자가용</p>
+                {transport.car.map((c, i) => (
+                  <div key={i} className="guide-item">
+                    <p className="guide-text">{richText(c.road)}</p>
+                    {c.steps.map((t, j) => <p key={j} className="guide-text">• {t}</p>)}
+                  </div>
+                ))}
+              </div>
+            )}
+            {transport.notice && (
+              <div className="guide-block">
+                <p className="guide-title"><SquareParking size={14} /> 안내사항</p>
+                {transport.notice.map((t, i) => <p key={i} className="guide-text">{richText(t)}</p>)}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 갤러리 섹션 */}
+      <section className={`section gallery ${galleryVariant}`}>
+        <div className="section-inner">
+          <p className="section-title-en fade-in">Gallery</p>
+          <h2 className="section-title handwritten fade-in" style={{ transitionDelay: '0.15s' }}>우리의 순간들</h2>
+          {isVariantC ? <GalleryCarousel /> : <Gallery />}
+        </div>
+      </section>
+
+      {/* 마음 전하실 곳 섹션 */}
+      <section className="section account">
+        <div className="section-inner">
+          <p className="section-title-en fade-in">Gift</p>
+          <h2 className="section-title fade-in" style={{ transitionDelay: '0.15s' }}>마음 전하실 곳</h2>
+          <p className="account-desc fade-in" style={{ transitionDelay: '0.3s' }}>
+            축하의 마음을 전해주시면<br />감사히 간직하겠습니다.
+          </p>
+          <div className="account-group fade-in" style={{ transitionDelay: '0.4s' }}>
+            <AccountAccordion data={accountData.groom} />
+            <AccountAccordion data={accountData.bride} />
+          </div>
+        </div>
+      </section>
+
+      {/* 푸터 */}
+      <footer className="ending fade-in">
+        <div className="ending-inner">
+          <p className="ending-names">{groom.firstName} & {bride.firstName}</p>
+          <p className="ending-date">{dateDot}</p>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+export default Wedding
