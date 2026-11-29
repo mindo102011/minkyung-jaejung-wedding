@@ -53,7 +53,9 @@ body {
   background: #fff;
   min-height: 100svh;
   border-radius: 1.41rem 1.41rem 0 0;
+  /* hidden 은 스크롤 영역을 새로 만들어 화면 고정(sticky) 요소를 깨뜨림 → 보이는 건 같고 고정은 되는 clip 사용 */
   overflow: hidden;
+  overflow: clip;
 }
 
 @media (max-width: 480px) {
@@ -431,7 +433,8 @@ body {
   margin-bottom: 0.94rem;
 }
 
-.date-illustration img {
+.date-illustration img,
+.closing-illustration img {
   display: block;
   width: 100%;
   height: auto;
@@ -2070,11 +2073,70 @@ body {
 
 /* ─── D안: 하객이 고른 색의 둥근 직사각형 메모지 ─── */
 .guestbook.organic .guestbook-list {
+  position: relative;
+  isolation: isolate;
   gap: 1.06rem;
-  /* 메모지 좌우 끝을 위 입력 폼과 같은 선에 맞춤 */
-  margin: 0;
-  padding-top: 0.35rem;
+  /* 배경은 섹션 좌우 여백(1.65rem)을 넘어 화면 끝까지, 메모지는 입력 폼과 같은 폭 */
+  margin: 0 -1.65rem;
+  padding: 1.88rem 1.65rem;
   border-top: none;
+  /* hidden 은 고정(sticky) 배경을 깨뜨려서 clip 사용 */
+  overflow: clip;
+  /* 고정이 안 되는 아주 옛 브라우저에서도 흰 바탕이 드러나지 않게 사진과 비슷한 색을 깔아 둠 */
+  background: #8a7a68;
+  /* 위쪽 흰색으로 녹는 구간만큼 첫 메모지를 안쪽으로 */
+  padding-top: 4.24rem;
+  padding-bottom: 2.35rem;
+  /* 글이 적어도 사진이 화면 한 장만큼은 온전히 보이도록 */
+  min-height: 100svh;
+}
+
+/* 배경 위쪽 가장자리를 흰 바탕으로 서서히 녹여서 위 섹션과 자연스럽게 이어지게 (아래쪽은 또렷한 경계)
+   (사진 위, 메모지 아래에 깔림) */
+.guestbook.organic .guestbook-list::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: 7rem;
+  pointer-events: none;
+}
+
+.guestbook.organic .guestbook-list::before {
+  top: 0;
+  background: linear-gradient(to bottom, #fff 0%, rgba(255, 255, 255, 0.85) 25%, rgba(255, 255, 255, 0.4) 60%, rgba(255, 255, 255, 0) 100%);
+}
+
+.guestbook-empty-note {
+  margin: auto 0;
+  align-self: center;
+  padding: 0.71rem 1.41rem;
+  border-radius: 999px;
+  background: rgba(255, 249, 238, 0.85);
+  font-size: 0.85rem;
+  color: #43302e;
+}
+
+/* 30번 사진(두 분이 소파에 앉은 사진)을 화면 높이만큼 고정해서 깔고, 따뜻하게 보정 + 옅은 크림 베일 */
+.guestbook-bg {
+  position: sticky;
+  top: 0;
+  z-index: -2;
+  flex: none;
+  height: 100svh;
+  /* 자기 높이만큼 아래 공간을 차지하지 않도록 (메모지는 맨 위부터 시작) */
+  margin: -4.24rem -1.65rem calc(-100svh + 4.24rem - 1.06rem);
+  /* 블러로 생기는 가장자리 번짐이 보이지 않게 살짝 키움 */
+  transform: scale(1.04);
+  background:
+    linear-gradient(180deg, rgba(255, 245, 226, 0.25), rgba(250, 236, 212, 0.3)),
+    url('/image/gallery-web/30.jpg') center 60% / cover no-repeat;
+  background:
+    linear-gradient(180deg, rgba(255, 245, 226, 0.25), rgba(250, 236, 212, 0.3)),
+    image-set(url('/image/gallery-web/30.webp') type('image/webp'), url('/image/gallery-web/30.jpg') type('image/jpeg')) center 60% / cover no-repeat;
+  /* 검은 옷 때문에 생기는 회색 기운을 빼고 따뜻한 베이지로, 살짝 흐리게 해서 분위기만 */
+  filter: blur(3px) sepia(0.25) saturate(1.15) brightness(1.06);
 }
 
 .guestbook.organic .guestbook-entry {
@@ -2085,10 +2147,11 @@ body {
   box-shadow: 0 3px 10px -5px rgba(60, 40, 20, 0.18);
 }
 
-/* 채도를 낮춘 옅은 파스텔 세 가지 (버터·블러시·세이지) */
-.note-yellow { --note-bg: #f4ebcc; }
-.note-green { --note-bg: #dfe7d4; }
-.note-pink { --note-bg: #f2dde0; }
+/* 버터밀크·파스텔 블루·올드 버건디 (클래스 이름은 저장값 호환용: yellow=버터밀크, green=파스텔 블루, pink=올드 버건디)
+   밝은 두 색은 진한 글씨, 진한 올드 버건디는 버터밀크 글씨 */
+.note-yellow { --note-bg: #fff1b5; --note-ink: #43302e; }
+.note-green { --note-bg: #c1dbe8; --note-ink: #2c2a2e; }
+.note-pink { --note-bg: #43302e; --note-ink: #fff1b5; }
 
 /* 메모지 색 고르기 */
 .guestbook-colors {
@@ -2123,20 +2186,22 @@ body {
 }
 
 .guestbook.organic .guestbook-entry-name {
-  color: #241c18;
+  color: var(--note-ink, #241c18);
 }
 
 .guestbook.organic .guestbook-entry-date {
-  color: rgba(36, 28, 24, 0.6);
+  color: var(--note-ink, #241c18);
+  opacity: 0.7;
   font-weight: 400;
 }
 
 .guestbook.organic .guestbook-delete-btn {
-  color: rgba(36, 28, 24, 0.55);
+  color: var(--note-ink, #241c18);
+  opacity: 0.65;
 }
 
 .guestbook.organic .guestbook-entry-message {
-  color: #2e2420;
+  color: var(--note-ink, #2e2420);
   font-weight: 400;
 }
 
@@ -2222,6 +2287,140 @@ body {
   color: #fff;
 }
 
+/* D안: 작성 버튼과 작성 창 */
+.guestbook-write-btn {
+  width: 100%;
+  padding: 0.94rem 0;
+  border: none;
+  border-radius: 0.47rem;
+  background: #43302e;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #fff1b5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guestbook-write-btn:active {
+  opacity: 0.85;
+}
+
+/* 작성 시트: 화면 아래에 붙어서 올라오는 판 (위쪽 모서리만 둥글게) */
+.guestbook-modal-overlay.guestbook-sheet-overlay {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.guestbook-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100svh - 2.82rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.18rem;
+  padding: 0 1.41rem calc(1.65rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.18rem 1.18rem 0 0;
+  background: #fff;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* 끌어내리는 손잡이 영역 (넓게 잡히도록) */
+.guestbook-sheet-grab {
+  display: flex;
+  justify-content: center;
+  padding: 0.71rem 0 0.12rem;
+  margin: 0 -1.41rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.guestbook-sheet-handle {
+  width: 2.35rem;
+  height: 0.24rem;
+  border-radius: 999px;
+  background: #ddd5cc;
+}
+
+.guestbook-sheet .guestbook-modal-title {
+  font-size: 1.12rem;
+}
+
+/* 작성용 메모지: 등록될 메모지와 같은 색·모양에 이름·메시지를 바로 씀 (색을 바꾸면 바로 바뀜) */
+.note-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.47rem;
+  padding: 1.18rem 1.29rem 1.06rem;
+  border: 1px solid transparent;
+  border-radius: 0.71rem;
+  background: var(--note-bg);
+  box-shadow: 0 3px 10px -5px rgba(60, 40, 20, 0.18);
+  transition: background-color 0.25s, border-color 0.2s;
+}
+
+.note-compose:focus-within {
+  border-color: rgba(67, 48, 46, 0.3);
+}
+
+.note-compose-name,
+.note-compose-message {
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  color: var(--note-ink);
+  transition: color 0.25s;
+}
+
+/* 이름: 등록된 메모지의 이름처럼 굵게 */
+.note-compose-name {
+  /* 16px 미만이면 아이폰에서 입력할 때 화면이 확대돼서 최소 16px */
+  font-size: max(0.94rem, 16px);
+  font-weight: 600;
+}
+
+.note-compose-message {
+  min-height: 8.24rem;
+  resize: none;
+  /* 높이는 글 길이에 맞춰 늘어남 (스크립트), 칸 안 스크롤바는 숨김 */
+  overflow: hidden;
+  font-size: max(0.88rem, 16px);
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.note-compose-name::placeholder,
+.note-compose-message::placeholder {
+  color: var(--note-ink);
+  opacity: 0.5;
+}
+
+.guestbook-sheet .guestbook-form {
+  gap: 0.82rem;
+}
+
+.guestbook-write-head {
+  position: relative;
+}
+
+.guestbook-write-close {
+  position: absolute;
+  top: 50%;
+  right: -0.24rem;
+  transform: translateY(-50%);
+  display: flex;
+  padding: 0.35rem;
+  border: none;
+  background: none;
+  color: #a09080;
+  cursor: pointer;
+}
+
 .guestbook-modal-overlay {
   position: fixed;
   inset: 0;
@@ -2303,6 +2502,25 @@ body {
   background: #fff;
 }
 
+/* D안: 방명록 사진 배경과 마무리 사진 사이를 넉넉히 띄워서, 각각 흰 여백 속에 독립된 장면으로 보이게 */
+.guestbook-section-d .section-inner {
+  padding-bottom: 0;
+}
+
+.guestbook-section-d .guestbook-pagination {
+  margin-bottom: 1.41rem;
+}
+
+.closing-section-d {
+  padding-top: 4.71rem;
+}
+
+/* 방명록과 마무리 사진 사이 춤추는 일러스트 (달력 위 것보다 크게) */
+.closing-illustration {
+  width: 7.53rem;
+  margin: 0 auto 5.65rem;
+}
+
 /* 맨 아래 사진 위 마무리 인사: 사진 위쪽 어두운 유리 부분에 흰 글씨 */
 .closing-photo {
   position: relative;
@@ -2336,6 +2554,5 @@ body {
   line-height: 1.7;
   letter-spacing: 0.02em;
   color: #8a7e74;
-  /* 좁은 화면에서도 한 줄 유지 */
-  white-space: nowrap;
+
 }
