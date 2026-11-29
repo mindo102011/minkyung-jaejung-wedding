@@ -46,6 +46,17 @@ function CopyButton({ text }) {
   )
 }
 
+// 사진은 WebP(더 가벼움)를 먼저 쓰고, WebP를 못 읽는 옛 브라우저는 원래 JPG/PNG를 씀
+const toWebp = (value) => value?.replace(/\.(jpe?g|png)(?=\s|,|$)/g, '.webp')
+function Img({ src, srcSet, sizes, ...rest }) {
+  return (
+    <picture>
+      <source type="image/webp" srcSet={toWebp(srcSet || src)} sizes={sizes} />
+      <img src={src} srcSet={srcSet} sizes={sizes} {...rest} />
+    </picture>
+  )
+}
+
 function CopyIcon({ text, label }) {
   return (
     <button className="copy-icon" onClick={() => copyText(text)} aria-label={label}>
@@ -325,7 +336,9 @@ const GALLERY_WIDE = { 27: 6 }
 const variantParam = new URLSearchParams(window.location.search).get('gallery')
 const isVariantB = variantParam === 'b'
 // C안: 주소 뒤에 ?gallery=c 를 붙이면 깔끔한 벽걸이 스타일 달력 + 캐러셀 갤러리
-const isVariantC = variantParam === 'c'
+// D안: ?gallery=d — C안과 모두 같고 표지만 흑백으로 춤추는 갤러리 28번 사진
+const isVariantD = variantParam === 'd'
+const isVariantC = variantParam === 'c' || isVariantD
 // 표지 미러볼: B안·C안은 흔들림 없이 제자리에서 빙글빙글 회전
 const spinningDisco = isVariantB || isVariantC
 const galleryVariant = isVariantB ? 'masonry' : isVariantC ? 'slides' : 'grid'
@@ -392,7 +405,7 @@ function GalleryCarousel() {
           {photos.map((p, i) => (
             <div key={p.md} className="carousel-slide">
               {/* 화면 폭·해상도에 맞춰 브라우저가 md / 큰 사진 중 선명한 쪽을 고름 */}
-              <img
+              <Img
                 src={p.full}
                 srcSet={p.wide ? undefined : `${p.md} 666w, ${p.full} 1066w`}
                 sizes="(max-width: 480px) 100vw, 480px"
@@ -420,7 +433,7 @@ function GalleryCarousel() {
             onClick={() => go(i)}
             aria-label={`${i + 1}번 사진 보기`}
           >
-            <img src={p.thumb} alt="" loading="lazy" style={{ objectPosition: p.position }} />
+            <Img src={p.thumb} alt="" loading="lazy" style={{ objectPosition: p.position }} />
           </button>
         ))}
       </div>
@@ -504,7 +517,7 @@ function Gallery() {
           {segments.map((seg, s) =>
             seg.wide ? (
               <button key={seg.wide.md} data-index={seg.wide.index} className="gallery-masonry-item wide" onClick={() => setCurrent(seg.wide.index)}>
-                <img src={seg.wide.full} alt={`웨딩 사진 ${seg.wide.index + 1}`} loading="lazy" style={{ objectPosition: seg.wide.position }} />
+                <Img src={seg.wide.full} alt={`웨딩 사진 ${seg.wide.index + 1}`} loading="lazy" style={{ objectPosition: seg.wide.position }} />
               </button>
             ) : (
               <div key={s} className="gallery-masonry-row">
@@ -512,7 +525,7 @@ function Gallery() {
                   <div key={c} className="gallery-masonry-col">
                     {col.map((p) => (
                       <button key={p.md} data-index={p.index} className="gallery-masonry-item" onClick={() => setCurrent(p.index)}>
-                        <img src={p.md} alt={`웨딩 사진 ${p.index + 1}`} loading="lazy" style={{ objectPosition: p.position }} />
+                        <Img src={p.md} alt={`웨딩 사진 ${p.index + 1}`} loading="lazy" style={{ objectPosition: p.position }} />
                       </button>
                     ))}
                   </div>
@@ -525,7 +538,7 @@ function Gallery() {
         <div className="gallery-grid">
           {photos.map((p, i) => (
             <button key={p.thumb} data-index={i} className={`gallery-item ${p.wide ? 'wide' : ''} ${i >= halfFrom ? 'half' : ''}`} onClick={() => setCurrent(i)}>
-              <img
+              <Img
                 src={p.thumb}
                 // 반반 칸은 일반 칸보다 커서 더 큰 파일이 필요 → 브라우저가 크기에 맞게 고름
                 srcSet={p.wide ? undefined : `${p.thumb} 400w, ${p.md} 666w`}
@@ -607,21 +620,21 @@ function DancingIllustration() {
   return (
     <div className="dancing-illust" role="img" aria-label="춤추는 신랑 신부 일러스트">
       {/* 크기를 잡아주는 투명한 바탕 */}
-      <img className="dancing-illust-base" src={src} alt="" />
-      <img
+      <Img className="dancing-illust-base" src={src} alt="" />
+      <Img
         className="dancing-illust-layer disco"
         src={src}
         alt=""
         style={{ clipPath: illustBox(360, 0, 700, 415), transformOrigin: illustOrigin(530, 70) }}
       />
-      <img
+      <Img
         className="dancing-illust-layer couple"
         src={src}
         alt=""
         style={{ clipPath: ILLUST_COUPLE, transformOrigin: illustOrigin(560, 1340) }}
       />
       {ILLUST_HEARTS.map(([x1, y1, x2, y2], i) => (
-        <img
+        <Img
           key={i}
           className="dancing-illust-layer heart"
           src={src}
@@ -643,6 +656,14 @@ const DOODLE_HEARTS = [
   { left: '23%', top: '63.5%', size: '6.5%', rotate: -6, delay: '-0.3s' },
   { left: '74%', top: '30.5%', size: '6%', rotate: 10, delay: '-0.1s' },
   { left: '80%', top: '47%', size: '6.5%', rotate: -10, delay: '-0.25s' },
+]
+// D안 표지(28번)는 인물 위치가 달라서, 얼굴·몸을 가리지 않는 빈 벽 쪽에 하트를 둠
+const DOODLE_HEARTS_D = [
+  { left: '27%', top: '17%', size: '6%', rotate: -12, delay: '0s' },
+  { left: '82%', top: '24%', size: '7%', rotate: 10, delay: '-0.15s' },
+  { left: '90%', top: '42%', size: '5.5%', rotate: -8, delay: '-0.3s' },
+  { left: '68%', top: '15%', size: '5%', rotate: 8, delay: '-0.1s' },
+  { left: '12%', top: '52%', size: '6%', rotate: -10, delay: '-0.25s' },
 ]
 
 // 디스코볼 위도선 (구 위의 수평 원을 아래쪽 호로 표현)
@@ -700,52 +721,77 @@ function richText(text) {
   return text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
 }
 
+// D안 표지 하단: 큰 필기체 Save the date + 아래는 C안처럼 날짜·선·이름·시간
+function CoverBottomD() {
+  const { groom, bride } = couple
+  return (
+    <div className="cover-bottom-d">
+      <p className="cover-d-title cover-fade" style={{ animationDelay: '0.2s' }}>
+        Save the date
+      </p>
+      <p className="cover-date cover-fade" style={{ animationDelay: '0.35s' }}>
+        {String(year).slice(2)}.{pad(month)}.{pad(day)}
+      </p>
+      <div className="cover-line cover-fade" style={{ animationDelay: '0.45s' }} />
+      <p className="cover-names cover-fade" style={{ animationDelay: '0.55s' }}>
+        {groom.name} <span className="cover-amp">&</span> {bride.name}
+      </p>
+      <p className="cover-time cover-fade" style={{ animationDelay: '0.65s' }}>
+        {DAY_NAMES[weekday]}요일 {timeKo}
+      </p>
+    </div>
+  )
+}
+
 function CoverDoodles() {
   return (
     <div className="cover-doodles" aria-hidden="true">
-      <div className={`doodle-disco ${spinningDisco ? 'no-swing' : ''}`}>
-        <svg viewBox="0 35 100 115" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          {/* 안쪽 격자선이 공 테두리 밖으로 삐져나오지 않게 공 안쪽만 보이도록 자름 */}
-          <defs>
-            <clipPath id="disco-inside">
-              <circle cx="50" cy="100" r="25.4" />
-            </clipPath>
-          </defs>
-          {isVariantC ? (
-            <>
-              {/* C안: 천장에 달린 것처럼 줄 위에 작은 반원 꼭지 하나 */}
-              <path d="M45 36.5 H55 C55 41 45 41 45 36.5 Z" strokeWidth="1.5" />
-              <path d="M50 39.9 V69" strokeWidth="1.4" />
-            </>
-          ) : (
-            <path d="M50 35 V69" strokeWidth="1.4" />
-          )}
-          <rect x="45.5" y="69" width="9" height="6" rx="1.5" />
-
-          <g clipPath="url(#disco-inside)" strokeWidth="1.3">
-            {/* 경도선 */}
-            {spinningDisco ? (
-              <SpinningMeridians />
-            ) : (
+      {/* D안은 미러볼 없이 하트만 */}
+      {!isVariantD && (
+        <div className={`doodle-disco ${spinningDisco ? 'no-swing' : ''}`}>
+          <svg viewBox="0 35 100 115" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            {/* 안쪽 격자선이 공 테두리 밖으로 삐져나오지 않게 공 안쪽만 보이도록 자름 */}
+            <defs>
+              <clipPath id="disco-inside">
+                <circle cx="50" cy="100" r="25.4" />
+              </clipPath>
+            </defs>
+            {isVariantC ? (
               <>
-                <path d="M50 74 V126" />
-                <ellipse cx="50" cy="100" rx="9.5" ry="26" />
-                <ellipse cx="50" cy="100" rx="18.5" ry="26" />
+                {/* C안: 천장에 달린 것처럼 줄 위에 작은 반원 꼭지 하나 */}
+                <path d="M45 36.5 H55 C55 41 45 41 45 36.5 Z" strokeWidth="1.5" />
+                <path d="M50 39.9 V69" strokeWidth="1.4" />
               </>
+            ) : (
+              <path d="M50 35 V69" strokeWidth="1.4" />
             )}
-            {/* 위도선 */}
-            {DISCO_LATITUDES.map((d) => <path key={d} d={d} />)}
-          </g>
-          {/* 테두리는 격자선 위에 그려서 깔끔하게 마감 */}
-          <circle cx="50" cy="100" r="26" />
+            <rect x="45.5" y="69" width="9" height="6" rx="1.5" />
 
-          {DISCO_RAYS.map(([d, group]) => (
-            <path key={d} d={d} className={`disco-ray disco-ray-${group}`} />
-          ))}
-        </svg>
-      </div>
+            <g clipPath="url(#disco-inside)" strokeWidth="1.3">
+              {/* 경도선 */}
+              {spinningDisco ? (
+                <SpinningMeridians />
+              ) : (
+                <>
+                  <path d="M50 74 V126" />
+                  <ellipse cx="50" cy="100" rx="9.5" ry="26" />
+                  <ellipse cx="50" cy="100" rx="18.5" ry="26" />
+                </>
+              )}
+              {/* 위도선 */}
+              {DISCO_LATITUDES.map((d) => <path key={d} d={d} />)}
+            </g>
+            {/* 테두리는 격자선 위에 그려서 깔끔하게 마감 */}
+            <circle cx="50" cy="100" r="26" />
 
-      {DOODLE_HEARTS.map((h, i) => (
+            {DISCO_RAYS.map(([d, group]) => (
+              <path key={d} d={d} className={`disco-ray disco-ray-${group}`} />
+            ))}
+          </svg>
+        </div>
+      )}
+
+      {(isVariantD ? DOODLE_HEARTS_D : DOODLE_HEARTS).map((h, i) => (
         <svg
           key={i}
           className="doodle-heart"
@@ -903,24 +949,33 @@ function Wedding() {
       {/* 표지 섹션 */}
       <section className="section cover">
         <div className="cover-image">
-          <img src="/image/cover.jpg" alt="웨딩 커버 사진" />
+          {/* D안 표지는 흑백으로 춤추는 갤러리 28번 사진 */}
+          {isVariantD ? (
+            <Img className="cover-photo-d" src="/image/gallery-web/28.jpg" alt="흑백으로 춤추는 신랑 신부 커버 사진" fetchPriority="high" decoding="async" />
+          ) : (
+            <Img src="/image/cover.jpg" alt="웨딩 커버 사진" fetchPriority="high" decoding="async" />
+          )}
         </div>
         <CoverDoodles />
-        <div className="cover-content">
+        <div className={`cover-content ${isVariantD ? 'cover-content-d' : ''}`}>
           <p className="cover-subtitle cover-fade">We're getting married</p>
-          <div className="cover-bottom">
-            <p className="cover-save cover-fade" style={{ animationDelay: '0.2s' }}>Save the date</p>
-            <p className="cover-date cover-fade" style={{ animationDelay: '0.3s' }}>
-              {String(year).slice(2)}.{pad(month)}.{pad(day)}
-            </p>
-            <div className="cover-line cover-fade" style={{ animationDelay: '0.4s' }} />
-            <p className="cover-names cover-fade" style={{ animationDelay: '0.5s' }}>
-              {groom.name} <span className="cover-amp">&</span> {bride.name}
-            </p>
-            <p className="cover-time cover-fade" style={{ animationDelay: '0.6s' }}>
-              {DAY_NAMES[weekday]}요일 {timeKo}
-            </p>
-          </div>
+          {isVariantD ? (
+            <CoverBottomD />
+          ) : (
+            <div className="cover-bottom">
+              <p className="cover-save cover-fade" style={{ animationDelay: '0.2s' }}>Save the date</p>
+              <p className="cover-date cover-fade" style={{ animationDelay: '0.3s' }}>
+                {String(year).slice(2)}.{pad(month)}.{pad(day)}
+              </p>
+              <div className="cover-line cover-fade" style={{ animationDelay: '0.4s' }} />
+              <p className="cover-names cover-fade" style={{ animationDelay: '0.5s' }}>
+                {groom.name} <span className="cover-amp">&</span> {bride.name}
+              </p>
+              <p className="cover-time cover-fade" style={{ animationDelay: '0.6s' }}>
+                {DAY_NAMES[weekday]}요일 {timeKo}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -929,10 +984,12 @@ function Wedding() {
         <div className="section-inner">
           <p className="section-title-en fade-in">Invitation</p>
           <h2 className="section-title handwritten fade-in" style={{ transitionDelay: '0.15s' }}>소중한 분들을 초대합니다</h2>
-          <img
+          <Img
             className="greeting-handwriting fade-in"
             style={{ transitionDelay: '0.4s' }}
             src="/image/02_handwriting_centered_ruled.png"
+            width="2020"
+            height="1320"
             alt="안녕하세요. 신랑 김재정, 신부 최민경입니다. 서로에게 가장 든든한 내 편을 만나 이제 한 집에서 살아가려 합니다. 둘이 합쳐 한 평생 잘 살아보겠습니다. 오셔서 맛있는 식사도 하시고, 저희의 새로운 출발을 응원해 주세요!"
           />
           <div className="greeting-parents fade-in" style={{ transitionDelay: '0.55s' }}>
@@ -1046,9 +1103,11 @@ function Wedding() {
           <div className="location-map-wrap fade-in" style={{ transitionDelay: '0.4s' }}>
             {(() => {
               const mapImage = (
-                <img
+                <Img
                   className="location-map"
                   src="/image/08_map.png"
+                  width="1892"
+                  height="1540"
                   alt="약도: 수인분당선 수원시청역 2번 출구 근처 더앙코르웨딩 (벽산그랜드코아·서울보증보험 버스 하차)"
                 />
               )
@@ -1128,9 +1187,11 @@ function Wedding() {
         </div>
         {/* 맨 아래 마무리 사진 + 사진 위 흰 글씨 인사 */}
         <div className="closing-photo fade-in">
-          <img
+          <Img
             className="fade-photo"
             src="/image/gallery-web/13.jpg"
+            width="1066"
+            height="1600"
             srcSet="/image/gallery-web/md/13.jpg 666w, /image/gallery-web/13.jpg 1066w"
             sizes="(max-width: 480px) 100vw, 480px"
             alt="팔짱을 끼고 나란히 선 신랑과 신부"
