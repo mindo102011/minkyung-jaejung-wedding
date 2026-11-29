@@ -22,9 +22,9 @@ export const venue = {
 // 비어 있으면 C안에서도 약도 이미지를 대신 보여줌
 export const naverMapKeyId = 'kmb5yvf83d'
 
-// TODO: 방명록 저장용 Google Apps Script 웹 앱 주소 (apps-script/guestbook.gs 설치 후 받은 .../exec 주소)
-// 비어 있으면 방명록이 미리보기(새로고침하면 사라짐)로만 동작함
-export const guestbookUrl = ''
+// 방명록 저장용 Google Apps Script 웹 앱 주소 (apps-script/guestbook.gs 를 배포해서 받은 .../exec 주소)
+// 비우면 방명록이 미리보기(새로고침하면 사라짐)로만 동작함
+export const guestbookUrl = 'https://script.google.com/macros/s/AKfycbzl1by4b5HFs9xAWVSs4eTxq-lEpNcV3USIWbo8BKAIow7EODPnC3U8nmqPS0oxtUzf/exec'
 
 // 교통편 안내 (필요 없는 항목은 삭제) — **굵게** 표시할 부분은 별표 두 개로 감싸기
 export const transport = {
