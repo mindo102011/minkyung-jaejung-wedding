@@ -468,6 +468,16 @@ body {
   background: #fff;
 }
 
+/* 한글 제목을 뺐으므로 영문 제목과 사진 사이 여백을 따로 줌 */
+.gallery .section-title-en {
+  margin-bottom: 1.65rem;
+}
+
+/* 아래 '마음 전하실 곳'과 너무 벌어지지 않게 하단 여백만 줄임 */
+.gallery .section-inner {
+  padding-bottom: 1.88rem;
+}
+
 /* 그리드는 화면 끝까지 넓게: 양옆 여백을 사진 사이 간격과 맞춤 */
 .gallery.grid .section-inner {
   padding-left: 0.24rem;
@@ -1277,7 +1287,8 @@ body {
 
 /* C안 카운트다운: 같은 굵은 산세리프 */
 .calendar.minimal .countdown-item {
-  background: #fff;
+  /* 달력 속지와 같은 크림색 */
+  background: #fcf5ef;
   border-radius: 0.59rem;
   box-shadow: none;
 }
@@ -1303,7 +1314,7 @@ body {
    오시는 길 (Location)
    ═══════════════════════════════════ */
 .location {
-  background: #fcf6ef;
+  background: #fff;
 }
 
 .location-info {

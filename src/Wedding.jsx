@@ -392,7 +392,14 @@ function GalleryCarousel() {
         <div className="carousel-track" ref={trackRef} onScroll={onScroll}>
           {photos.map((p, i) => (
             <div key={p.md} className="carousel-slide">
-              <img src={p.wide ? p.full : p.md} alt={`웨딩 사진 ${i + 1}`} loading={i < 2 ? 'eager' : 'lazy'} />
+              {/* 화면 폭·해상도에 맞춰 브라우저가 md / 큰 사진 중 선명한 쪽을 고름 */}
+              <img
+                src={p.full}
+                srcSet={p.wide ? undefined : `${p.md} 666w, ${p.full} 1066w`}
+                sizes="(max-width: 480px) 100vw, 480px"
+                alt={`웨딩 사진 ${i + 1}`}
+                loading={i < 2 ? 'eager' : 'lazy'}
+              />
             </div>
           ))}
         </div>
@@ -519,7 +526,15 @@ function Gallery() {
         <div className="gallery-grid">
           {photos.map((p, i) => (
             <button key={p.thumb} data-index={i} className={`gallery-item ${p.wide ? 'wide' : ''} ${i >= halfFrom ? 'half' : ''}`} onClick={() => setCurrent(i)}>
-              <img src={p.thumb} alt={`웨딩 사진 ${i + 1}`} loading="lazy" style={{ objectPosition: p.position }} />
+              <img
+                src={p.thumb}
+                // 반반 칸은 일반 칸보다 커서 더 큰 파일이 필요 → 브라우저가 크기에 맞게 고름
+                srcSet={p.wide ? undefined : `${p.thumb} 400w, ${p.md} 666w`}
+                sizes={i >= halfFrom ? '(max-width: 480px) 50vw, 240px' : '(max-width: 480px) 33vw, 160px'}
+                alt={`웨딩 사진 ${i + 1}`}
+                loading="lazy"
+                style={{ objectPosition: p.position }}
+              />
             </button>
           ))}
         </div>
@@ -697,7 +712,15 @@ function CoverDoodles() {
               <circle cx="50" cy="100" r="25.4" />
             </clipPath>
           </defs>
-          <path d="M50 35 V69" strokeWidth="1.4" />
+          {isVariantC ? (
+            <>
+              {/* C안: 천장에 달린 것처럼 줄 위에 작은 반원 꼭지 하나 */}
+              <path d="M45 36.5 H55 C55 41 45 41 45 36.5 Z" strokeWidth="1.5" />
+              <path d="M50 39.9 V69" strokeWidth="1.4" />
+            </>
+          ) : (
+            <path d="M50 35 V69" strokeWidth="1.4" />
+          )}
           <rect x="45.5" y="69" width="9" height="6" rx="1.5" />
 
           <g clipPath="url(#disco-inside)" strokeWidth="1.3">
