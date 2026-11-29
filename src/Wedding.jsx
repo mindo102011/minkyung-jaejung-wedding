@@ -1,6 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import confetti from 'canvas-confetti'
 import { Play, TrainFront, BusFront, Car, SquareParking } from 'lucide-react'
 import { useFadeIn } from './useFadeIn'
 import { weddingDate, couple, venue, transport, accountData, naverMapKeyId } from './config'
@@ -295,12 +294,15 @@ function MinimalCalendar() {
           return (
             <span key={i} className={`mc-cell ${c.out ? 'out' : ''} ${isDay ? 'wedding' : ''}`}>
               {isDay ? (
-                <span className="mc-num">
-                  {/* 시안 A 처럼 손으로 동그라미 친 표시 */}
-                  <svg className="mc-circle" viewBox="0 0 60 60" aria-hidden="true">
-                    <path d="M45 13C36 5 15 6 9 21 3 37 17 53 33 52 50 51 57 35 51 21 47 12 38 8 26 10" pathLength="1" />
-                  </svg>
-                  {c.d}
+                // 숫자와 시간을 세로로 쌓아 시간이 숫자 가운데 아래에 오도록 (칸 높이도 내용만큼 늘어남)
+                <span className="mc-mark">
+                  <span className="mc-num">
+                    {/* 시안 A 처럼 손으로 동그라미 친 표시 */}
+                    <svg className="mc-circle" viewBox="0 0 60 60" aria-hidden="true">
+                      <path d="M45 13C36 5 15 6 9 21 3 37 17 53 33 52 50 51 57 35 51 21 47 12 38 8 26 10" pathLength="1" />
+                    </svg>
+                    {c.d}
+                  </span>
                   <span className="mc-time">{hours < 12 ? '오전' : '오후'} {hours % 12 || 12}:{pad(minutes)}</span>
                 </span>
               ) : (
@@ -676,7 +678,7 @@ function SpinningMeridians() {
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [])
-  return discoMeridians(phase).map((d, i) => <path key={i} d={d} strokeWidth="1.3" />)
+  return discoMeridians(phase).map((d, i) => <path key={i} d={d} />)
 }
 
 // 설정 문구에서 **굵게** 표시한 부분을 <strong> 으로 바꿔줌
@@ -687,31 +689,33 @@ function richText(text) {
 function CoverDoodles() {
   return (
     <div className="cover-doodles" aria-hidden="true">
-      <svg width="0" height="0" style={{ position: 'absolute' }}>
-        <filter id="sketchy-soft">
-          <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5" />
-          <feDisplacementMap in="SourceGraphic" scale="1.2" />
-        </filter>
-      </svg>
-
       <div className={`doodle-disco ${spinningDisco ? 'no-swing' : ''}`}>
-        <svg viewBox="0 35 100 115" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" filter="url(#sketchy-soft)">
-          <path d="M50 35 V71" strokeWidth="1.4" />
+        <svg viewBox="0 35 100 115" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          {/* 안쪽 격자선이 공 테두리 밖으로 삐져나오지 않게 공 안쪽만 보이도록 자름 */}
+          <defs>
+            <clipPath id="disco-inside">
+              <circle cx="50" cy="100" r="25.4" />
+            </clipPath>
+          </defs>
+          <path d="M50 35 V69" strokeWidth="1.4" />
           <rect x="45.5" y="69" width="9" height="6" rx="1.5" />
 
+          <g clipPath="url(#disco-inside)" strokeWidth="1.3">
+            {/* 경도선 */}
+            {spinningDisco ? (
+              <SpinningMeridians />
+            ) : (
+              <>
+                <path d="M50 74 V126" />
+                <ellipse cx="50" cy="100" rx="9.5" ry="26" />
+                <ellipse cx="50" cy="100" rx="18.5" ry="26" />
+              </>
+            )}
+            {/* 위도선 */}
+            {DISCO_LATITUDES.map((d) => <path key={d} d={d} />)}
+          </g>
+          {/* 테두리는 격자선 위에 그려서 깔끔하게 마감 */}
           <circle cx="50" cy="100" r="26" />
-          {/* 경도선 */}
-          {spinningDisco ? (
-            <SpinningMeridians />
-          ) : (
-            <>
-              <path d="M50 74 V126" strokeWidth="1.3" />
-              <ellipse cx="50" cy="100" rx="9.5" ry="26" strokeWidth="1.3" />
-              <ellipse cx="50" cy="100" rx="18.5" ry="26" strokeWidth="1.3" />
-            </>
-          )}
-          {/* 위도선 */}
-          {DISCO_LATITUDES.map((d) => <path key={d} d={d} strokeWidth="1.3" />)}
 
           {DISCO_RAYS.map(([d, group]) => (
             <path key={d} d={d} className={`disco-ray disco-ray-${group}`} />
@@ -798,6 +802,8 @@ function Wedding() {
   const [isMuted, setIsMuted] = useState(true)
   const audioRef = useRef(null)
 
+  // 배경음악: 곡 정해질 때까지 잠시 꺼둠 (아래 주석과 음악 버튼 주석을 함께 풀면 다시 켜짐)
+  /*
   useEffect(() => {
     const audio = new Audio('/music/alex-morgan-stride-piano-sunny-cafe-568149.mp3')
     audio.loop = true
@@ -819,6 +825,7 @@ function Wedding() {
       events.forEach(e => window.removeEventListener(e, playOnInteraction))
     }
   }, [])
+  */
 
   const toggleMute = () => {
     if (!audioRef.current) return
@@ -850,46 +857,12 @@ function Wedding() {
     return () => clearInterval(timer)
   }, [])
 
-  // 첫 화면 눈: 화면 위쪽 여기저기서 하얀 눈송이가 천천히 흩날리며 떨어짐
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const duration = 5000
-    const end = Date.now() + duration
-    const rand = (min, max) => Math.random() * (max - min) + min
-    let frameId
-    let tick = 0
-
-    const frame = () => {
-      // 3프레임마다 한 조각씩만 뿌려서 양을 줄임
-      if (tick++ % 3 === 0) {
-        confetti({
-          particleCount: 1,
-          startVelocity: 0,
-          ticks: 500,
-          // 화면 위쪽 바깥에서 시작해 아래로
-          origin: { x: Math.random(), y: rand(-0.1, 0.1) },
-          colors: ['#ffffff'],
-          shapes: ['circle'],
-          // 종이처럼 뒤집히며 반짝이지 않고 동그란 눈송이 그대로
-          flat: true,
-          gravity: rand(0.3, 0.5),
-          drift: rand(-0.4, 0.4),
-          scalar: rand(0.4, 0.9),
-          opacity: 0.9,
-        })
-      }
-      if (Date.now() < end) frameId = requestAnimationFrame(frame)
-    }
-    frame()
-    return () => cancelAnimationFrame(frameId)
-  }, [])
-
   const { groom, bride } = couple
   const mapQuery = encodeURIComponent(venue.name)
 
   return (
     <div className="wrapper" ref={wrapperRef}>
-      {/* 음악 토글 */}
+      {/* 음악 토글: 곡 정해질 때까지 잠시 숨김
       <button className="music-toggle" onClick={toggleMute} aria-label={isMuted ? '음악 켜기' : '음악 끄기'}>
         {isMuted ? (
           <Play size={14} fill="currentColor" />
@@ -903,6 +876,7 @@ function Wedding() {
           </div>
         )}
       </button>
+      */}
 
       {/* 표지 섹션 */}
       <section className="section cover">
@@ -1022,21 +996,29 @@ function Wedding() {
       <section className="section location">
         <div className="section-inner">
           <p className="section-title-en fade-in">Location</p>
-          <h2 className="section-title fade-in" style={{ transitionDelay: '0.15s' }}>오시는 길</h2>
-          <div className="location-info fade-in" style={{ transitionDelay: '0.3s' }}>
+          {/* 예식장 이름·홀은 카드 밖에, 주소·전화만 카드에 항목별로 정렬 */}
+          <div className="location-head fade-in" style={{ transitionDelay: '0.25s' }}>
             <p className="location-venue">{venue.name}</p>
             <p className="location-hall">{venue.hall}</p>
-            <div className="location-contact">
-              <p className="location-address">
-                {venue.address}
+          </div>
+          <div className="location-info fade-in" style={{ transitionDelay: '0.3s' }}>
+            <dl className="location-rows">
+              <div className="location-row">
+                <dt>주소</dt>
+                <dd>
+                  {venue.address}
+                  {venue.jibun && <span className="location-jibun">(지번) {venue.jibun.replace(/^경기 수원시 /, '')}</span>}
+                </dd>
                 <CopyIcon text={venue.address} label="주소 복사" />
-              </p>
-              {venue.jibun && <p className="location-jibun">(지번) {venue.jibun}</p>}
-              <p className="location-tel">
-                Tel. {venue.tel}
+              </div>
+              <div className="location-row">
+                <dt>전화</dt>
+                <dd>
+                  <a href={`tel:${venue.tel.replace(/-/g, '')}`}>{venue.tel}</a>
+                </dd>
                 <CopyIcon text={venue.tel} label="전화번호 복사" />
-              </p>
-            </div>
+              </div>
+            </dl>
           </div>
           {/* fade-in 은 처음 그려질 때만 붙으므로, 지도↔약도 이미지가 나중에 바뀌어도 보이도록 바깥 틀에 둠 */}
           <div className="location-map-wrap fade-in" style={{ transitionDelay: '0.4s' }}>
@@ -1105,7 +1087,6 @@ function Wedding() {
       <section className={`section gallery ${galleryVariant}`}>
         <div className="section-inner">
           <p className="section-title-en fade-in">Gallery</p>
-          <h2 className="section-title handwritten fade-in" style={{ transitionDelay: '0.15s' }}>우리의 순간들</h2>
           {isVariantC ? <GalleryCarousel /> : <Gallery />}
         </div>
       </section>
