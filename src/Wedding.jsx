@@ -710,6 +710,8 @@ function MinimalCalendar() {
 
 const GALLERY_COUNT = 30
 const GALLERY_PREVIEW = 10
+// B안(2열)은 사진이 커서 접힌 상태에서 보여줄 사진 수를 줄임
+const GALLERY_PREVIEW_B = 6
 // 3:4 썸네일에서 얼굴이 잘리는 사진은 보이는 위치를 따로 지정 (사진 번호: object-position)
 const GALLERY_POSITION = { 6: 'center top', 12: 'center top', 16: 'center top', 23: 'center 40%', 24: 'center 25%', 25: 'center 35%', 26: 'center 85%', 27: 'center 70%', 29: 'center 80%', 30: 'center 85%' }
 // 가로 사진은 그리드 한 줄을 통째로 쓰고, 지정한 사진 번호 뒤에 배치 (가로 사진 번호: 앞 사진 번호)
@@ -856,7 +858,8 @@ function Gallery() {
     const box = boxRef.current
     if (!box) return
     const measure = () => {
-      const last = box.querySelector(`[data-index="${GALLERY_PREVIEW - 1}"]`)
+      const previewCount = galleryVariant === 'masonry' ? GALLERY_PREVIEW_B : GALLERY_PREVIEW
+      const last = box.querySelector(`[data-index="${previewCount - 1}"]`)
       const boxTop = box.getBoundingClientRect().top
       const rect = last.getBoundingClientRect()
       const next = { collapsed: rect.top - boxTop + rect.height * 0.6, full: box.scrollHeight }
