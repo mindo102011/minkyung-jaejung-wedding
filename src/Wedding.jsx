@@ -592,7 +592,8 @@ const GALLERY_POSITION = { 6: 'center top', 12: 'center top', 16: 'center top', 
 // 가로 사진은 그리드 한 줄을 통째로 쓰고, 지정한 사진 번호 뒤에 배치 (가로 사진 번호: 앞 사진 번호)
 const GALLERY_WIDE = { 27: 6 }
 // B안: 주소 뒤에 ?gallery=b 를 붙이면 2열 갤러리 + 표지 미러볼이 빙글빙글 도는 버전 + 포스터 달력
-const variantParam = new URLSearchParams(window.location.search).get('gallery')
+// 주소에 시안이 없으면 C안으로 열림 (예전 기본 버전은 ?gallery=a)
+const variantParam = new URLSearchParams(window.location.search).get('gallery') || 'c'
 const isVariantB = variantParam === 'b'
 // C안: 주소 뒤에 ?gallery=c 를 붙이면 깔끔한 벽걸이 스타일 달력 + 캐러셀 갤러리
 // D안: ?gallery=d — C안과 모두 같고 표지만 흑백으로 춤추는 갤러리 28번 사진
