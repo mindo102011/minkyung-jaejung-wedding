@@ -487,9 +487,9 @@ body {
   }
 }
 
-/* 한글 제목("소중한 분들을 초대합니다")이 있던 높이만큼 여백을 남김 */
+/* 영문 제목과 손글씨 사이 여백 */
 .greeting .section-title-en {
-  margin-bottom: 4.83rem;
+  margin-bottom: 2.35rem;
 }
 
 .greeting-handwriting {
@@ -627,9 +627,12 @@ body {
 .carousel-track {
   display: flex;
   overflow-x: auto;
+  /* 세로 방향은 스크롤 영역이 아니라고 명시 → 위아래로 쓸면 페이지가 내려감 (아이폰 사파리) */
+  overflow-y: hidden;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
 
 .carousel-track::-webkit-scrollbar,
@@ -642,12 +645,14 @@ body {
   /* 사진 대부분이 2:3 이라 틀도 2:3, 사진은 자르지 않고 원본 그대로 */
   aspect-ratio: 2 / 3;
   scroll-snap-align: start;
-  scroll-snap-stop: always;
   background: #f3f1ee;
 }
 
 .carousel-slide img {
   display: block;
+  /* 사진을 길게 눌러 끌 때 이미지 드래그가 시작되며 스크롤을 가로채지 않게 */
+  -webkit-user-drag: none;
+  user-select: none;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -712,6 +717,9 @@ body {
   gap: 0.35rem;
   margin-top: 0.59rem;
   overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
