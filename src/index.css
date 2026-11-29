@@ -487,6 +487,11 @@ body {
   }
 }
 
+/* 한글 제목을 뺐으므로 영문 제목과 손글씨 사이 여백을 따로 줌 */
+.greeting .section-title-en {
+  margin-bottom: 1.65rem;
+}
+
 .greeting-handwriting {
   display: block;
   /* 섹션 좌우 여백을 조금 넘겨서 손글씨를 살짝 크게 */

@@ -1245,7 +1245,6 @@ function Wedding() {
       <section className="section greeting">
         <div className="section-inner">
           <p className="section-title-en fade-in">Invitation</p>
-          <h2 className="section-title handwritten fade-in" style={{ transitionDelay: '0.15s' }}>소중한 분들을 초대합니다</h2>
           <Img
             className="greeting-handwriting fade-in"
             style={{ transitionDelay: '0.4s' }}
