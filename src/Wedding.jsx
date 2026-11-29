@@ -325,6 +325,8 @@ const variantParam = new URLSearchParams(window.location.search).get('gallery')
 const isVariantB = variantParam === 'b'
 // C안: 주소 뒤에 ?gallery=c 를 붙이면 깔끔한 벽걸이 스타일 달력 + 캐러셀 갤러리
 const isVariantC = variantParam === 'c'
+// 표지 미러볼: B안·C안은 흔들림 없이 제자리에서 빙글빙글 회전
+const spinningDisco = isVariantB || isVariantC
 const galleryVariant = isVariantB ? 'masonry' : isVariantC ? 'slides' : 'grid'
 const galleryOrder = Array.from({ length: GALLERY_COUNT }, (_, i) => i + 1)
   .filter((n) => !GALLERY_WIDE[n])
@@ -692,14 +694,14 @@ function CoverDoodles() {
         </filter>
       </svg>
 
-      <div className={`doodle-disco ${isVariantB ? 'no-swing' : ''}`}>
+      <div className={`doodle-disco ${spinningDisco ? 'no-swing' : ''}`}>
         <svg viewBox="0 35 100 115" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" filter="url(#sketchy-soft)">
           <path d="M50 35 V71" strokeWidth="1.4" />
           <rect x="45.5" y="69" width="9" height="6" rx="1.5" />
 
           <circle cx="50" cy="100" r="26" />
           {/* 경도선 */}
-          {isVariantB ? (
+          {spinningDisco ? (
             <SpinningMeridians />
           ) : (
             <>
@@ -848,43 +850,34 @@ function Wedding() {
     return () => clearInterval(timer)
   }, [])
 
+  // 첫 화면 눈: 화면 위쪽 여기저기서 하얀 눈송이가 천천히 흩날리며 떨어짐
   useEffect(() => {
-    const colors = ['#e8888a', '#f0c8a0', '#d4c8bc', '#f5ddd0']
-    const duration = 2500
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const duration = 5000
     const end = Date.now() + duration
+    const rand = (min, max) => Math.random() * (max - min) + min
     let frameId
     let tick = 0
 
     const frame = () => {
-      // 4프레임마다 한 번씩만 뿌려서 양을 줄임
-      if (tick++ % 4 !== 0) {
-        if (Date.now() < end) frameId = requestAnimationFrame(frame)
-        return
+      // 3프레임마다 한 조각씩만 뿌려서 양을 줄임
+      if (tick++ % 3 === 0) {
+        confetti({
+          particleCount: 1,
+          startVelocity: 0,
+          ticks: 500,
+          // 화면 위쪽 바깥에서 시작해 아래로
+          origin: { x: Math.random(), y: rand(-0.1, 0.1) },
+          colors: ['#ffffff'],
+          shapes: ['circle'],
+          // 종이처럼 뒤집히며 반짝이지 않고 동그란 눈송이 그대로
+          flat: true,
+          gravity: rand(0.3, 0.5),
+          drift: rand(-0.4, 0.4),
+          scalar: rand(0.4, 0.9),
+          opacity: 0.9,
+        })
       }
-      confetti({
-        particleCount: 1,
-        angle: 80,
-        spread: 60,
-        origin: { x: 0.25, y: 1 },
-        colors,
-        ticks: 400,
-        gravity: 0.4,
-        scalar: 0.7,
-        startVelocity: 70,
-        opacity: 0.6,
-      })
-      confetti({
-        particleCount: 1,
-        angle: 100,
-        spread: 60,
-        origin: { x: 0.75, y: 1 },
-        colors,
-        ticks: 400,
-        gravity: 0.4,
-        scalar: 0.7,
-        startVelocity: 70,
-        opacity: 0.6,
-      })
       if (Date.now() < end) frameId = requestAnimationFrame(frame)
     }
     frame()

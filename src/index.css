@@ -1158,10 +1158,13 @@ body {
 }
 
 .mc-date {
+  /* 시안 A 날짜 줄처럼 옅고 부드럽게 */
   text-align: center;
-  font-size: min(0.92rem, 4.1vw);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
+  font-size: min(0.88rem, 4vw);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #6b6058;
   white-space: nowrap;
   margin-bottom: 1.41rem;
 }
