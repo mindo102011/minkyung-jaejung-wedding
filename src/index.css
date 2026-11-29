@@ -384,8 +384,8 @@ body {
 }
 
 .greeting .section-inner {
-  padding-top: 4.71rem;
-  padding-bottom: 4.71rem;
+  padding-top: 5.65rem;
+  padding-bottom: 5.65rem;
 }
 
 /* 화면 너비 가득한 사진: 위아래 가장자리가 흰 배경으로 스며듦 (맨 아래 사진) */
@@ -487,9 +487,9 @@ body {
   }
 }
 
-/* 한글 제목을 뺐으므로 영문 제목과 손글씨 사이 여백을 따로 줌 */
+/* 한글 제목("소중한 분들을 초대합니다")이 있던 높이만큼 여백을 남김 */
 .greeting .section-title-en {
-  margin-bottom: 1.65rem;
+  margin-bottom: 4.83rem;
 }
 
 .greeting-handwriting {
@@ -500,13 +500,13 @@ body {
   margin-left: -0.82rem;
   margin-right: -0.82rem;
   height: auto;
-  margin-bottom: 2.35rem;
+  margin-bottom: 3.29rem;
 }
 
 .greeting-parents {
   display: inline-grid;
   grid-template-columns: auto auto auto auto auto auto;
-  gap: 1rem 0.24rem;
+  gap: 1.29rem 0.24rem;
   align-items: baseline;
   font-family: 'Pretendard Variable', Pretendard, sans-serif;
   font-size: 0.98rem;
