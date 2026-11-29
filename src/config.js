@@ -20,7 +20,7 @@ export const venue = {
 
 // TODO: 네이버 지도 API 키 (네이버 클라우드 플랫폼 > Maps > Application 의 Client ID)
 // 비어 있으면 C안에서도 약도 이미지를 대신 보여줌
-export const naverMapKeyId = ''
+export const naverMapKeyId = 'kmb5yvf83d'
 
 // 교통편 안내 (필요 없는 항목은 삭제) — **굵게** 표시할 부분은 별표 두 개로 감싸기
 export const transport = {

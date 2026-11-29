@@ -760,17 +760,22 @@ function NaverMap({ fallback }) {
   useEffect(() => {
     if (failed) return
     let cancelled = false
+    // 키가 틀렸거나 등록되지 않은 주소면 네이버 지도가 이 함수를 불러줌 → 약도 이미지로 전환
+    window.navermap_authFailure = () => !cancelled && setFailed(true)
     loadNaverMaps()
       .then((maps) => {
         if (cancelled || !boxRef.current) return
         const position = new maps.LatLng(venue.lat, venue.lng)
+        // 예식장보다 약간 북쪽(약 130m)을 가운데로 → 위쪽 수원시청역 출구까지 함께 보이게
+        const center = new maps.LatLng(venue.lat + 0.0012, venue.lng)
         const map = new maps.Map(boxRef.current, {
-          center: position,
+          center,
           zoom: 16,
-          // 페이지를 내리다가 지도에 걸려 멈추지 않도록, 지도 이동은 두 손가락 대신 버튼·확대축소만
-          draggable: false,
+          // 손가락으로 끌어서 이동, 두 손가락으로 확대·축소 가능
+          // (PC 마우스 휠은 페이지 스크롤에 쓰이도록 지도 확대에는 쓰지 않음)
+          draggable: true,
+          pinchZoom: true,
           scrollWheel: false,
-          pinchZoom: false,
           zoomControl: true,
           zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
         })
@@ -933,9 +938,6 @@ function Wedding() {
       {/* 인사말 섹션 */}
       <section className="section greeting">
         <div className="section-inner">
-          <div className="greeting-illustration fade-in">
-            <DancingIllustration />
-          </div>
           <p className="section-title-en fade-in">Invitation</p>
           <h2 className="section-title handwritten fade-in" style={{ transitionDelay: '0.15s' }}>소중한 분들을 초대합니다</h2>
           <img
@@ -971,6 +973,9 @@ function Wedding() {
       {/* 달력 & 카운트다운 섹션 */}
       <section className={`section calendar ${isVariantB ? 'poster' : ''} ${isVariantC ? 'minimal' : ''}`}>
         <div className="section-inner">
+          <div className="date-illustration fade-in">
+            <DancingIllustration />
+          </div>
           <p className="section-title-en fade-in">Wedding Day</p>
           {isVariantC ? (
             <div className="fade-in" style={{ transitionDelay: '0.15s', width: '100%' }}>
