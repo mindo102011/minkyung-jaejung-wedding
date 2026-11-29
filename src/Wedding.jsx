@@ -1105,13 +1105,15 @@ function NaverMap({ fallback }) {
         const map = new maps.Map(boxRef.current, {
           center,
           zoom: 16,
-          // 손가락으로 끌어서 이동, 두 손가락으로 확대·축소 가능
-          // (PC 마우스 휠은 페이지 스크롤에 쓰이도록 지도 확대에는 쓰지 않음)
-          draggable: true,
-          pinchZoom: true,
+          // 고정된 지도: 끌기·확대·축소 모두 막고 위치만 보여줌 (길찾기는 아래 지도 버튼으로)
+          draggable: false,
+          pinchZoom: false,
           scrollWheel: false,
-          zoomControl: true,
-          zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
+          keyboardShortcuts: false,
+          disableDoubleClickZoom: true,
+          disableDoubleTapZoom: true,
+          disableTwoFingerTapZoom: true,
+          zoomControl: false,
         })
         new maps.Marker({ position, map })
       })
