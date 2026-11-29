@@ -1241,9 +1241,9 @@ body {
   color: var(--cal-accent);
 }
 
-/* C안 달력 배경: B안 달력과 같은 샌드 브라운 */
+/* C안 달력 배경: B안 샌드 브라운보다 아주 살짝 밝게 */
 .calendar.minimal {
-  --cal-bg: #ecdccd;
+  --cal-bg: #f0e3d5;
 }
 
 .calendar.minimal .section-title-en {
