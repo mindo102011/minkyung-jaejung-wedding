@@ -348,6 +348,44 @@ body {
   padding-bottom: 4.71rem;
 }
 
+/* 화면 너비 가득한 사진: 위아래 가장자리가 흰 배경으로 스며듦 (맨 아래 사진) */
+.fade-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 위아래 가장자리만 흰 배경 속으로 천천히 스며들 듯 (가운데는 또렷하게) */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.08) 3%,
+    rgba(0, 0, 0, 0.3) 7%,
+    rgba(0, 0, 0, 0.62) 11%,
+    rgba(0, 0, 0, 0.88) 15%,
+    #000 19%,
+    #000 81%,
+    rgba(0, 0, 0, 0.88) 85%,
+    rgba(0, 0, 0, 0.62) 89%,
+    rgba(0, 0, 0, 0.3) 93%,
+    rgba(0, 0, 0, 0.08) 97%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.08) 3%,
+    rgba(0, 0, 0, 0.3) 7%,
+    rgba(0, 0, 0, 0.62) 11%,
+    rgba(0, 0, 0, 0.88) 15%,
+    #000 19%,
+    #000 81%,
+    rgba(0, 0, 0, 0.88) 85%,
+    rgba(0, 0, 0, 0.62) 89%,
+    rgba(0, 0, 0, 0.3) 93%,
+    rgba(0, 0, 0, 0.08) 97%,
+    transparent 100%
+  );
+}
+
 .date-illustration {
   width: 4.2rem;
   margin-bottom: 0.94rem;
@@ -805,7 +843,8 @@ body {
    달력 & 카운트다운 (Calendar)
    ═══════════════════════════════════ */
 .calendar {
-  background: #f9f7f4;
+  --cal-bg: #f9f7f4;
+  background: var(--cal-bg);
 }
 
 /* 달력: 흰 카드 안에 큰 월 숫자 + 손으로 동그라미 친 예식일 */
@@ -1006,7 +1045,7 @@ body {
   --cal-ink: #6e5144;
   --cal-cream: #fcf5ef;
   --cal-accent: #dc6a4c;
-  background: #ecdccd;
+  --cal-bg: #ecdccd;
 }
 
 .calendar.poster .section-title-en {
@@ -1160,7 +1199,7 @@ body {
 
 /* C안 달력 배경: B안 달력과 같은 샌드 브라운 */
 .calendar.minimal {
-  background: #ecdccd;
+  --cal-bg: #ecdccd;
 }
 
 .calendar.minimal .section-title-en {
@@ -1845,38 +1884,39 @@ body {
   line-height: 1.6;
 }
 
-/* ═══════════════════════════════════
-   푸터 / 엔딩
-   ═══════════════════════════════════ */
-.ending {
+/* 맨 아래 사진 위 마무리 인사: 사진 위쪽 어두운 유리 부분에 흰 글씨 */
+.closing-photo {
   position: relative;
-  background: #4a3f38;
-  padding: 2.82rem 1.65rem;
-  overflow: hidden;
 }
 
-.ending-inner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.47rem;
-}
-
-.ending-names {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.1rem;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.ending-date {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 0.8rem;
+.closing-message {
+  position: absolute;
+  top: 24%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  /* 가늘고 깔끔한 명조체 */
+  font-family: 'Noto Serif KR', serif;
+  font-size: 0.85rem;
   font-weight: 300;
-  letter-spacing: 0.25em;
-  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.18em;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* ═══════════════════════════════════
+   맨 아래 한 줄
+   ═══════════════════════════════════ */
+.credit {
+  background: #fff;
+  /* 영역은 작게 (사진 바로 아래 짧게 마무리) */
+  padding: 0.47rem 1.65rem 1.18rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: #8a7e74;
+  /* 좁은 화면에서도 한 줄 유지 */
+  white-space: nowrap;
 }

@@ -14,7 +14,6 @@ const hours = weddingDate.getHours()
 const minutes = weddingDate.getMinutes()
 const pad = (n) => String(n).padStart(2, '0')
 
-const dateDot = `${year}. ${pad(month)}. ${pad(day)}`
 const timeKo = `${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}시${minutes ? ` ${minutes}분` : ''}`
 const timeEn = `${hours % 12 || 12}:${pad(minutes)}${hours < 12 ? 'AM' : 'PM'}`
 
@@ -1127,14 +1126,24 @@ function Wedding() {
             <AccountAccordion data={accountData.bride} />
           </div>
         </div>
+        {/* 맨 아래 마무리 사진 + 사진 위 흰 글씨 인사 */}
+        <div className="closing-photo fade-in">
+          <img
+            className="fade-photo"
+            src="/image/gallery-web/13.jpg"
+            srcSet="/image/gallery-web/md/13.jpg 666w, /image/gallery-web/13.jpg 1066w"
+            sizes="(max-width: 480px) 100vw, 480px"
+            alt="팔짱을 끼고 나란히 선 신랑과 신부"
+            loading="lazy"
+          />
+          <p className="closing-message">잘 살겠습니다.</p>
+        </div>
       </section>
 
-      {/* 푸터 */}
-      <footer className="ending fade-in">
-        <div className="ending-inner">
-          <p className="ending-names">{groom.firstName} & {bride.firstName}</p>
-          <p className="ending-date">{dateDot}</p>
-        </div>
+      {/* 맨 아래 한 줄 */}
+      {/* 페이지 맨 끝이라 스크롤로 나타나는 효과를 주면 끝까지 내려도 안 보일 수 있어 효과 없이 둠 */}
+      <footer className="credit">
+        <p>민경이의 절친한 친구가 만들었습니다. 결혼 축하해!</p>
       </footer>
     </div>
   )
