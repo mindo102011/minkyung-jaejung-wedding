@@ -489,7 +489,11 @@ body {
 
 .greeting-handwriting {
   display: block;
-  width: 100%;
+  /* 섹션 좌우 여백을 조금 넘겨서 손글씨를 살짝 크게 */
+  width: calc(100% + 1.65rem);
+  max-width: none;
+  margin-left: -0.82rem;
+  margin-right: -0.82rem;
   height: auto;
   margin-bottom: 2.35rem;
 }
@@ -497,10 +501,10 @@ body {
 .greeting-parents {
   display: inline-grid;
   grid-template-columns: auto auto auto auto auto auto;
-  gap: 0.82rem 0.2rem;
+  gap: 1rem 0.24rem;
   align-items: baseline;
   font-family: 'Pretendard Variable', Pretendard, sans-serif;
-  font-size: 0.85rem;
+  font-size: 0.98rem;
   font-weight: 300;
   color: #6b6058;
   letter-spacing: 0.05em;
@@ -517,7 +521,7 @@ body {
 
 .greeting-parents strong {
   margin-left: 0.12rem;
-  font-size: 0.94rem;
+  font-size: 1.1rem;
   font-weight: 500;
   color: #6b6058;
 }
@@ -526,7 +530,7 @@ body {
   position: relative;
   color: #6b6058;
   font-weight: 500;
-  font-size: 0.94rem;
+  font-size: 1.1rem;
 }
 
 /* 故 표기는 그리드 폭에 포함되지 않도록 이름 왼쪽에 띄워서 표시 */
@@ -534,7 +538,7 @@ body {
   position: absolute;
   right: 100%;
   margin-right: 0.24rem;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 300;
   white-space: nowrap;
 }
@@ -1922,6 +1926,359 @@ body {
   font-weight: 300;
   color: #9a8a7a;
   line-height: 1.6;
+}
+
+/* ═══════════════════════════════════
+   방명록 (Guestbook)
+   ═══════════════════════════════════ */
+.guestbook-section {
+  background: #fff;
+}
+
+.guestbook {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.41rem;
+}
+
+.guestbook-toast {
+  text-align: center;
+  padding: 0.71rem 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #e8888a;
+  letter-spacing: 0.05em;
+}
+
+.guestbook-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.59rem;
+}
+
+.guestbook-input,
+.guestbook-textarea {
+  padding: 0.82rem 0.94rem;
+  border: 1px solid #e0d8d0;
+  border-radius: 0.47rem;
+  background: #f9f7f4;
+  font-family: inherit;
+  /* 16px 미만이면 아이폰에서 입력할 때 화면이 확대돼서 최소 16px */
+  font-size: max(0.88rem, 16px);
+  font-weight: 400;
+  color: #3a3a3a;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.guestbook-textarea {
+  resize: none;
+}
+
+.guestbook-input:focus,
+.guestbook-textarea:focus {
+  border-color: #c8b8a8;
+}
+
+.guestbook-input::placeholder,
+.guestbook-textarea::placeholder {
+  color: #b0a8a0;
+}
+
+.guestbook-error {
+  font-size: 0.75rem;
+  color: #e07070;
+  margin-top: 0.24rem;
+  text-align: left;
+}
+
+.guestbook-form-row {
+  display: flex;
+  gap: 0.47rem;
+  align-items: center;
+}
+
+.guestbook-password {
+  flex: 1;
+  min-width: 0;
+}
+
+.guestbook-submit {
+  padding: 0.82rem 1.41rem;
+  border: 1px solid #d4c8bc;
+  border-radius: 0.35rem;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #5a5047;
+  cursor: pointer;
+  transition: background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
+}
+
+.guestbook-submit:active {
+  background: #f0ece7;
+}
+
+.guestbook-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.guestbook-load-error {
+  text-align: center;
+  font-size: 0.82rem;
+  color: #a09080;
+}
+
+.guestbook-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #e8e0d8;
+  text-align: left;
+}
+
+.guestbook-entry {
+  padding: 1.18rem 0.24rem;
+  border-bottom: 1px solid #f0ece7;
+}
+
+/* ─── D안: 하객이 고른 색의 둥근 직사각형 메모지 ─── */
+.guestbook.organic .guestbook-list {
+  gap: 1.06rem;
+  /* 메모지 좌우 끝을 위 입력 폼과 같은 선에 맞춤 */
+  margin: 0;
+  padding-top: 0.35rem;
+  border-top: none;
+}
+
+.guestbook.organic .guestbook-entry {
+  padding: 1.18rem 1.29rem 1.06rem;
+  border-bottom: none;
+  border-radius: 0.71rem;
+  background: var(--note-bg);
+  box-shadow: 0 3px 10px -5px rgba(60, 40, 20, 0.18);
+}
+
+/* 채도를 낮춘 옅은 파스텔 세 가지 (버터·블러시·세이지) */
+.note-yellow { --note-bg: #f4ebcc; }
+.note-green { --note-bg: #dfe7d4; }
+.note-pink { --note-bg: #f2dde0; }
+
+/* 메모지 색 고르기 */
+.guestbook-colors {
+  display: flex;
+  align-items: center;
+  gap: 0.47rem;
+  padding: 0.12rem 0.12rem 0.24rem;
+}
+
+.guestbook-colors-label {
+  margin-right: auto;
+  font-size: 0.8rem;
+  color: #8a7a6a;
+}
+
+.guestbook-color-swatch {
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--note-bg);
+  box-shadow: 0 0 0 1px rgba(60, 40, 20, 0.15);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guestbook-color-swatch.selected {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px #4a3f38;
+}
+
+.guestbook.organic .guestbook-entry-name {
+  color: #241c18;
+}
+
+.guestbook.organic .guestbook-entry-date {
+  color: rgba(36, 28, 24, 0.6);
+  font-weight: 400;
+}
+
+.guestbook.organic .guestbook-delete-btn {
+  color: rgba(36, 28, 24, 0.55);
+}
+
+.guestbook.organic .guestbook-entry-message {
+  color: #2e2420;
+  font-weight: 400;
+}
+
+.guestbook-entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.47rem;
+}
+
+.guestbook-entry-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4a3f38;
+}
+
+.guestbook-entry-right {
+  display: flex;
+  align-items: center;
+  gap: 0.47rem;
+}
+
+.guestbook-entry-date {
+  font-size: 0.72rem;
+  font-weight: 300;
+  color: #b0a8a0;
+}
+
+.guestbook-delete-btn {
+  display: flex;
+  align-items: center;
+  padding: 0.24rem;
+  border: none;
+  background: none;
+  color: #c0b8b0;
+  cursor: pointer;
+  transition: color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guestbook-delete-btn:active {
+  color: #e8888a;
+}
+
+.guestbook-entry-message {
+  font-size: 0.83rem;
+  font-weight: 300;
+  color: #6b6058;
+  line-height: 1.7;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+.guestbook-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24rem;
+  margin-top: -0.47rem;
+}
+
+.guestbook-page-btn {
+  width: 1.88rem;
+  height: 1.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: #a09080;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guestbook-page-btn.active {
+  background: #4a3f38;
+  color: #fff;
+}
+
+.guestbook-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.41rem;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.guestbook-modal {
+  width: 100%;
+  max-width: 18.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.71rem;
+  padding: 1.65rem 1.41rem;
+  border-radius: 0.71rem;
+  background: #fff;
+}
+
+.guestbook-modal-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #4a3f38;
+  text-align: center;
+}
+
+.guestbook-modal-desc {
+  font-size: 0.82rem;
+  font-weight: 300;
+  color: #8a7a6a;
+  text-align: center;
+  margin-bottom: 0.24rem;
+}
+
+.guestbook-modal-error {
+  font-size: 0.78rem;
+  color: #e8888a;
+  text-align: center;
+}
+
+.guestbook-modal-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.47rem;
+  margin-top: 0.24rem;
+}
+
+.guestbook-modal-cancel,
+.guestbook-modal-confirm {
+  padding: 0.71rem 0;
+  border-radius: 0.47rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.guestbook-modal-cancel {
+  border: 1px solid #e0d8d0;
+  background: #fff;
+  font-weight: 400;
+  color: #8a7a6a;
+}
+
+.guestbook-modal-confirm {
+  border: none;
+  background: #e8888a;
+  font-weight: 500;
+  color: #fff;
+}
+
+.guestbook-modal-confirm:disabled {
+  opacity: 0.5;
+}
+
+.closing-section {
+  background: #fff;
 }
 
 /* 맨 아래 사진 위 마무리 인사: 사진 위쪽 어두운 유리 부분에 흰 글씨 */

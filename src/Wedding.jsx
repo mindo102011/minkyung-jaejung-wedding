@@ -1,8 +1,9 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Play, TrainFront, BusFront, Car, SquareParking } from 'lucide-react'
 import { useFadeIn } from './useFadeIn'
-import { weddingDate, couple, venue, transport, accountData, naverMapKeyId } from './config'
+import { weddingDate, couple, venue, transport, accountData, naverMapKeyId, guestbookUrl } from './config'
 
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -54,6 +55,264 @@ function Img({ src, srcSet, sizes, ...rest }) {
       <source type="image/webp" srcSet={toWebp(srcSet || src)} sizes={sizes} />
       <img src={src} srcSet={srcSet} sizes={sizes} {...rest} />
     </picture>
+  )
+}
+
+// ─── 방명록 (Google 스프레드시트에 저장) ───
+async function guestbookRequest(payload) {
+  // Apps Script 는 text/plain 으로 보내야 브라우저의 사전 확인 요청 없이 바로 받아줌
+  const res = await fetch(guestbookUrl, payload
+    ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }
+    : undefined)
+  const data = await res.json()
+  if (!data.ok) throw new Error(data.error || '잠시 후 다시 시도해 주세요.')
+  return data
+}
+
+const formatGuestDate = (iso) => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ko-KR')
+}
+
+const GUESTBOOK_PAGE_SIZE = 5
+
+// D안 방명록 메모지 색: 하객이 직접 고름 (저장된 색이 없으면 노랑)
+// 사이트의 베이지·브라운 톤과 어울리는 세 가지만
+const NOTE_COLORS = [
+  { key: 'yellow', label: '버터' },
+  { key: 'pink', label: '블러시' },
+  { key: 'green', label: '세이지' },
+]
+const noteColor = (entry) => (NOTE_COLORS.some((c) => c.key === entry.color) ? entry.color : 'yellow')
+
+function Guestbook() {
+  const [entries, setEntries] = useState([])
+  const [loadError, setLoadError] = useState(false)
+  const [form, setForm] = useState({ name: '', message: '', password: '', color: 'yellow' })
+  const [errors, setErrors] = useState({})
+  const [sending, setSending] = useState(false)
+  const [toast, setToast] = useState(false)
+  const [page, setPage] = useState(0)
+  // 삭제 확인 창: 대상 글, 입력한 비밀번호, 오류 문구, 진행 중
+  const [target, setTarget] = useState(null)
+  const [deletePw, setDeletePw] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingNow, setDeletingNow] = useState(false)
+  const paginationRef = useRef(null)
+
+  useEffect(() => {
+    if (!guestbookUrl) return
+    guestbookRequest()
+      .then((data) => setEntries(data.entries))
+      .catch(() => setLoadError(true))
+  }, [])
+
+  // 페이지를 넘겼을 때 번호 버튼이 화면 밖이면 살짝 내려서 보이게
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      if (!paginationRef.current) return
+      const bottom = paginationRef.current.getBoundingClientRect().bottom + window.scrollY + 40
+      if (bottom > window.scrollY + window.innerHeight) window.scrollTo({ top: bottom - window.innerHeight, behavior: 'smooth' })
+    })
+  }, [page])
+
+  const update = (key, errorKey) => (e) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }))
+    setErrors((er) => ({ ...er, [errorKey]: undefined, submit: undefined }))
+  }
+
+  const submit = async () => {
+    const name = form.name.trim()
+    const message = form.message.trim()
+    const next = {}
+    if (!name) next.name = '이름을 입력해주세요'
+    if (!message) next.message = '축하 메시지를 입력해주세요'
+    if (!form.password.trim()) next.password = '비밀번호를 입력해주세요'
+    else if (form.password.length < 4) next.password = '비밀번호는 4자 이상 입력해주세요'
+    setErrors(next)
+    if (Object.keys(next).length) return
+
+    setSending(true)
+    try {
+      const entry = guestbookUrl
+        ? (await guestbookRequest({ action: 'add', name, message, password: form.password, color: form.color })).entry
+        : { id: String(Date.now()), createdAt: new Date().toISOString(), name, message, color: form.color, password: form.password }
+      setEntries((list) => [entry, ...list])
+      setPage(0)
+      setForm((f) => ({ name: '', message: '', password: '', color: f.color }))
+      setToast(true)
+      setTimeout(() => setToast(false), 2000)
+    } catch (err) {
+      setErrors({ submit: err.message })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const openDelete = (entry) => {
+    setTarget(entry)
+    setDeletePw('')
+    setDeleteError('')
+  }
+
+  const confirmDelete = async () => {
+    if (!deletePw.trim() || deletingNow) return
+    setDeletingNow(true)
+    setDeleteError('')
+    try {
+      if (guestbookUrl) await guestbookRequest({ action: 'delete', id: target.id, password: deletePw })
+      else if (target.password !== deletePw) throw new Error('비밀번호가 일치하지 않습니다.')
+      setEntries((list) => list.filter((x) => x.id !== target.id))
+      setTarget(null)
+    } catch (err) {
+      setDeleteError(err.message === '비밀번호가 맞지 않아요.' ? '비밀번호가 일치하지 않습니다.' : err.message)
+    } finally {
+      setDeletingNow(false)
+    }
+  }
+
+  const pageCount = Math.ceil(entries.length / GUESTBOOK_PAGE_SIZE)
+  const visible = entries.slice(page * GUESTBOOK_PAGE_SIZE, (page + 1) * GUESTBOOK_PAGE_SIZE)
+
+  return (
+    // D안만 하객이 고른 색의 메모지 카드, 나머지는 줄로 구분한 목록
+    <div className={`guestbook${isVariantD ? ' organic' : ''}`}>
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            className="guestbook-toast"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3 }}
+          >
+            등록 완료! 감사합니다.
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="guestbook-form">
+        <input className="guestbook-input" type="text" placeholder="이름" maxLength={20} value={form.name} onChange={update('name', 'name')} />
+        {errors.name && <p className="guestbook-error">{errors.name}</p>}
+        <textarea className="guestbook-textarea" placeholder="축하 메시지를 남겨주세요" maxLength={500} rows={3} value={form.message} onChange={update('message', 'message')} />
+        {errors.message && <p className="guestbook-error">{errors.message}</p>}
+        {isVariantD && (
+          <div className="guestbook-colors" role="radiogroup" aria-label="메모지 색">
+            <span className="guestbook-colors-label">메모지 색</span>
+            {NOTE_COLORS.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                role="radio"
+                aria-checked={form.color === c.key}
+                aria-label={c.label}
+                className={`guestbook-color-swatch note-${c.key}${form.color === c.key ? ' selected' : ''}`}
+                onClick={() => setForm((f) => ({ ...f, color: c.key }))}
+              />
+            ))}
+          </div>
+        )}
+        <div className="guestbook-form-row">
+          <input
+            className="guestbook-input guestbook-password"
+            type="password"
+            placeholder="비밀번호 (삭제 시 필요)"
+            maxLength={20}
+            autoComplete="new-password"
+            value={form.password}
+            onChange={update('password', 'password')}
+          />
+          <button className="guestbook-submit" onClick={submit} disabled={sending}>
+            {sending ? '등록 중…' : '등록하기'}
+          </button>
+        </div>
+        {errors.password && <p className="guestbook-error">{errors.password}</p>}
+        {errors.submit && <p className="guestbook-error">{errors.submit}</p>}
+      </div>
+
+      {loadError && <p className="guestbook-load-error">방명록을 불러오지 못했어요. 잠시 후 다시 열어주세요.</p>}
+
+      {entries.length > 0 && (
+        <>
+          <div className="guestbook-list">
+            {visible.map((entry) => {
+              return (
+              <div
+                key={entry.id}
+                className={`guestbook-entry${isVariantD ? ` note-${noteColor(entry)}` : ''}`}
+              >
+                <div className="guestbook-entry-header">
+                  <span className="guestbook-entry-name">{entry.name}</span>
+                  <div className="guestbook-entry-right">
+                    <span className="guestbook-entry-date">{formatGuestDate(entry.createdAt)}</span>
+                    <button className="guestbook-delete-btn" onClick={() => openDelete(entry)} aria-label="삭제">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <p className="guestbook-entry-message">{entry.message}</p>
+              </div>
+              )
+            })}
+          </div>
+          {pageCount > 1 && (
+            <div className="guestbook-pagination" ref={paginationRef}>
+              {Array.from({ length: pageCount }, (_, i) => (
+                <button key={i} className={`guestbook-page-btn${page === i ? ' active' : ''}`} onClick={() => setPage(i)}>
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* 삭제 확인 창: 화면 전체 위에 띄움 */}
+      {createPortal(
+        <AnimatePresence>
+          {target && (
+            <motion.div
+              className="guestbook-modal-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setTarget(null)}
+            >
+              <motion.div
+                className="guestbook-modal"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="guestbook-modal-title">메시지 삭제</p>
+                <p className="guestbook-modal-desc">비밀번호를 입력해주세요.</p>
+                <input
+                  className="guestbook-input"
+                  type="password"
+                  placeholder="비밀번호"
+                  autoFocus
+                  value={deletePw}
+                  onChange={(e) => { setDeletePw(e.target.value); setDeleteError('') }}
+                  onKeyDown={(e) => e.key === 'Enter' && confirmDelete()}
+                />
+                {deleteError && <p className="guestbook-modal-error">{deleteError}</p>}
+                <div className="guestbook-modal-buttons">
+                  <button className="guestbook-modal-cancel" onClick={() => setTarget(null)}>취소</button>
+                  <button className="guestbook-modal-confirm" onClick={confirmDelete} disabled={deletingNow}>
+                    {deletingNow ? '삭제 중...' : '삭제'}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </div>
   )
 }
 
@@ -1185,6 +1444,24 @@ function Wedding() {
             <AccountAccordion data={accountData.bride} />
           </div>
         </div>
+      </section>
+
+      {/* 방명록 섹션 */}
+      <section className="section guestbook-section">
+        <div className="section-inner">
+          <p className="section-title-en fade-in">Guestbook</p>
+          <h2 className="section-title fade-in" style={{ transitionDelay: '0.15s' }}>축하 메시지</h2>
+          <p className="account-desc fade-in" style={{ transitionDelay: '0.25s' }}>
+            {groom.firstName} ෆ {bride.firstName}에게 축하의 메시지를 남겨주세요.
+          </p>
+          <div className="fade-in" style={{ transitionDelay: '0.3s', width: '100%' }}>
+            <Guestbook />
+          </div>
+        </div>
+      </section>
+
+      {/* 마무리 사진 */}
+      <section className="closing-section">
         {/* 맨 아래 마무리 사진 + 사진 위 흰 글씨 인사 */}
         <div className="closing-photo fade-in">
           <Img
