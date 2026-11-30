@@ -741,10 +741,154 @@ const galleryPhotos = galleryOrder.map((num) => {
   }
 })
 
+// C안 캐러셀 사진 한 장: 두 손가락으로 벌려 그 자리에서 확대, 확대한 채로 한 손가락으로 이동, 두 번 톡 치면 확대/원래대로
+const ZOOM_MAX = 4
+const ZOOM_DOUBLE_TAP = 2.5
+function ZoomableSlide({ active, onZoomChange, children }) {
+  const ref = useRef(null)
+  const [zoom, setZoom] = useState({ scale: 1, x: 0, y: 0 })
+  // 손가락을 대고 있는 동안은 transition 없이 바로 따라오게
+  const [gesturing, setGesturing] = useState(false)
+  const zoomRef = useRef(zoom)
+  zoomRef.current = zoom
+  const zoomed = zoom.scale > 1
+
+  useEffect(() => {
+    if (active) onZoomChange(zoomed)
+  }, [zoomed, active])
+  // 다른 사진으로 넘어가면 원래 크기로
+  useEffect(() => {
+    if (!active) setZoom({ scale: 1, x: 0, y: 0 })
+  }, [active])
+
+  useEffect(() => {
+    const el = ref.current
+    let start = null
+    // 짧게 톡 친 것만 두 번 톡으로 셈 (넘기려고 쓸어 넘긴 건 제외)
+    let tap = null
+    let lastTap = 0
+
+    // 사진이 틀 밖으로 빠져 빈 곳이 보이지 않게 이동 범위 제한
+    const clamp = (scale, x, y) => {
+      const maxX = ((scale - 1) * el.clientWidth) / 2
+      const maxY = ((scale - 1) * el.clientHeight) / 2
+      return { scale, x: Math.min(maxX, Math.max(-maxX, x)), y: Math.min(maxY, Math.max(-maxY, y)) }
+    }
+    // 틀 가운데를 기준으로 한 손가락 위치
+    const point = (t) => {
+      const r = el.getBoundingClientRect()
+      return { x: t.clientX - r.left - r.width / 2, y: t.clientY - r.top - r.height / 2 }
+    }
+    const begin = (touches) => {
+      const z = zoomRef.current
+      if (touches.length >= 2) {
+        const a = point(touches[0])
+        const b = point(touches[1])
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+        start = {
+          pinch: true,
+          dist: Math.hypot(a.x - b.x, a.y - b.y),
+          scale: z.scale,
+          // 두 손가락 가운데에 있는 사진의 지점 (확대 전 기준)
+          ux: (mid.x - z.x) / z.scale,
+          uy: (mid.y - z.y) / z.scale,
+        }
+      } else if (touches.length === 1 && z.scale > 1) {
+        const p = point(touches[0])
+        start = { pinch: false, px: p.x, py: p.y, x: z.x, y: z.y, scale: z.scale }
+      } else {
+        start = null
+      }
+    }
+
+    const onStart = (e) => {
+      tap = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null
+      begin(e.touches)
+      if (start) setGesturing(true)
+    }
+    const onMove = (e) => {
+      if (!start) return
+      if (e.cancelable) e.preventDefault()
+      if (start.pinch && e.touches.length >= 2) {
+        const a = point(e.touches[0])
+        const b = point(e.touches[1])
+        const scale = Math.min(ZOOM_MAX, Math.max(1, (start.scale * Math.hypot(a.x - b.x, a.y - b.y)) / start.dist))
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+        setZoom(clamp(scale, mid.x - start.ux * scale, mid.y - start.uy * scale))
+      } else if (!start.pinch && e.touches.length === 1) {
+        const p = point(e.touches[0])
+        setZoom(clamp(start.scale, start.x + p.x - start.px, start.y + p.y - start.py))
+      }
+    }
+    const onEnd = (e) => {
+      // 두 손가락 중 하나만 떼면 남은 손가락으로 이어서 이동
+      if (e.touches.length > 0) {
+        begin(e.touches)
+        return
+      }
+      start = null
+      setGesturing(false)
+      const z = zoomRef.current
+      if (z.scale < 1.05) setZoom({ scale: 1, x: 0, y: 0 })
+
+      // 두 번 톡: 확대돼 있으면 원래대로, 아니면 누른 곳을 기준으로 확대
+      const t = e.changedTouches[0]
+      const now = Date.now()
+      if (!tap || now - tap.t > 300 || Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 10) {
+        lastTap = 0
+        return
+      }
+      if (now - lastTap < 300) {
+        lastTap = 0
+        if (z.scale > 1) {
+          setZoom({ scale: 1, x: 0, y: 0 })
+        } else {
+          const p = point(t)
+          setZoom(clamp(ZOOM_DOUBLE_TAP, -p.x * (ZOOM_DOUBLE_TAP - 1), -p.y * (ZOOM_DOUBLE_TAP - 1)))
+        }
+      } else {
+        lastTap = now
+      }
+    }
+    // 아이폰 사파리가 페이지 전체를 확대하지 않게
+    const stopGesture = (e) => e.preventDefault()
+
+    // preventDefault 를 쓰려면 passive: false 로 직접 등록해야 함
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    el.addEventListener('gesturestart', stopGesture)
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+      el.removeEventListener('gesturestart', stopGesture)
+    }
+  }, [])
+
+  return (
+    <div ref={ref} className="carousel-slide">
+      <div
+        className="carousel-zoom"
+        style={{
+          transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`,
+          transition: gesturing ? 'none' : undefined,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
 // C안 갤러리: 큰 사진 한 장 + 좌우 넘기기 + 아래 썸네일 줄 (캐러셀)
 function GalleryCarousel() {
   const photos = galleryPhotos
   const [index, setIndex] = useState(0)
+  // 사진을 확대한 동안은 좌우로 넘어가지 않게 막음
+  const [zoomed, setZoomed] = useState(false)
   // 화살표: 첫 장에서는 계속 보이고, 한 번 넘긴 뒤부터는 보였다가 1초 후 사라짐
   const [navVisible, setNavVisible] = useState(true)
   const navTimer = useRef(null)
@@ -786,9 +930,9 @@ function GalleryCarousel() {
     <div className="carousel fade-in" style={{ transitionDelay: '0.2s' }}>
       {/* 화살표가 숨겨진 뒤에도 사진을 만지면 다시 잠깐 보여줌 (첫 장에서 아직 안 넘겼으면 그대로 유지) */}
       <div className={`carousel-main ${navVisible ? '' : 'nav-hidden'}`} onPointerDown={() => !navVisible && flashNav()}>
-        <div className="carousel-track" ref={trackRef} onScroll={onScroll}>
+        <div className={`carousel-track ${zoomed ? 'zoomed' : ''}`} ref={trackRef} onScroll={onScroll}>
           {photos.map((p, i) => (
-            <div key={p.md} className="carousel-slide">
+            <ZoomableSlide key={p.md} active={i === index} onZoomChange={setZoomed}>
               {/* 화면 폭·해상도에 맞춰 브라우저가 md / 큰 사진 중 선명한 쪽을 고름 */}
               <Img
                 src={p.full}
@@ -797,7 +941,7 @@ function GalleryCarousel() {
                 alt={`웨딩 사진 ${i + 1}`}
                 loading={i < 2 ? 'eager' : 'lazy'}
               />
-            </div>
+            </ZoomableSlide>
           ))}
         </div>
         {/* <span className="carousel-count">

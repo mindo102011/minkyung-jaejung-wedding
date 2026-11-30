@@ -649,6 +649,20 @@ body {
   aspect-ratio: 2 / 3;
   scroll-snap-align: start;
   background: #f3f1ee;
+  /* 확대한 사진이 옆 사진 위로 넘치지 않게 */
+  overflow: hidden;
+}
+
+.carousel-zoom {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.25s ease;
+}
+
+/* 확대한 동안: 좌우 넘김·페이지 스크롤 대신 사진 이동 */
+.carousel-track.zoomed {
+  overflow-x: hidden;
+  touch-action: none;
 }
 
 .carousel-slide img {
