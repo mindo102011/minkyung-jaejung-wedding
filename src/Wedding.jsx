@@ -897,6 +897,22 @@ function GalleryCarousel() {
   const navTimer = useRef(null)
   const trackRef = useRef(null)
   const thumbsRef = useRef(null)
+  // 갤러리 근처까지 내려오면 true. 그 전에는 큰 사진을 받지 않아 표지 등 위쪽이 먼저 뜸
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        setNear(true)
+        observer.disconnect()
+      },
+      { rootMargin: '800px 0px' }
+    )
+    observer.observe(trackRef.current)
+    return () => observer.disconnect()
+  }, [])
+  // 지금 사진과 바로 앞뒤 사진은 미리 받아둠 (넘길 때 빈 칸이 보이지 않게, 처음↔끝도 이어짐)
+  const preload = (i) => near && [0, 1, -1].some((d) => (index + d + photos.length) % photos.length === i)
 
   const flashNav = () => {
     setNavVisible(true)
@@ -942,7 +958,7 @@ function GalleryCarousel() {
                 srcSet={p.hires || p.wide ? undefined : `${p.md} 666w, ${p.full} 1066w`}
                 sizes="(max-width: 480px) 100vw, 480px"
                 alt={`웨딩 사진 ${i + 1}`}
-                loading={i < 2 ? 'eager' : 'lazy'}
+                loading={preload(i) ? 'eager' : 'lazy'}
               />
             </ZoomableSlide>
           ))}
