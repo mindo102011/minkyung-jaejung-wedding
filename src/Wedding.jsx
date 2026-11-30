@@ -730,12 +730,15 @@ const galleryVariant = isVariantB ? 'masonry' : isVariantC ? 'slides' : 'grid'
 const galleryOrder = Array.from({ length: GALLERY_COUNT }, (_, i) => i + 1)
   .filter((n) => !GALLERY_WIDE[n])
   .flatMap((n) => [n, ...Object.keys(GALLERY_WIDE).filter((w) => GALLERY_WIDE[w] === n).map(Number)])
+// 고화질(lg, 긴 변 2400px)이 있는 사진. C안 캐러셀은 처음부터 이 사진을 씀. 원본이 작거나(08·13·18·19·21·29) 원본과 구도가 다른(24) 사진은 없음
+const GALLERY_HIRES = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 20, 22, 23, 25, 26, 27, 28, 30]
 const galleryPhotos = galleryOrder.map((num) => {
   const n = pad(num)
   return {
     thumb: GALLERY_WIDE[num] ? `/image/gallery-web/${n}.jpg` : `/image/gallery-web/thumb/${n}.jpg`,
     md: `/image/gallery-web/md/${n}.jpg`,
     full: `/image/gallery-web/${n}.jpg`,
+    hires: GALLERY_HIRES.includes(num) ? `/image/gallery-web/lg/${n}.jpg` : null,
     position: GALLERY_POSITION[num],
     wide: Boolean(GALLERY_WIDE[num]),
   }
@@ -933,10 +936,10 @@ function GalleryCarousel() {
         <div className={`carousel-track ${zoomed ? 'zoomed' : ''}`} ref={trackRef} onScroll={onScroll}>
           {photos.map((p, i) => (
             <ZoomableSlide key={p.md} active={i === index} onZoomChange={setZoomed}>
-              {/* 화면 폭·해상도에 맞춰 브라우저가 md / 큰 사진 중 선명한 쪽을 고름 */}
+              {/* 고화질(lg)이 있으면 처음부터 그 사진을, 없으면 화면 폭·해상도에 맞춰 md / 큰 사진 중 선명한 쪽을 고름 */}
               <Img
-                src={p.full}
-                srcSet={p.wide ? undefined : `${p.md} 666w, ${p.full} 1066w`}
+                src={p.hires ?? p.full}
+                srcSet={p.hires || p.wide ? undefined : `${p.md} 666w, ${p.full} 1066w`}
                 sizes="(max-width: 480px) 100vw, 480px"
                 alt={`웨딩 사진 ${i + 1}`}
                 loading={i < 2 ? 'eager' : 'lazy'}
