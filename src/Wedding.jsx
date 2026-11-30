@@ -1458,6 +1458,14 @@ function Wedding() {
         </div>
       </section>
 
+      {/* 갤러리 섹션 */}
+      <section className={`section gallery ${galleryVariant}`}>
+        <div className="section-inner">
+          <p className="section-title-en fade-in">Gallery</p>
+          {isVariantC ? <GalleryCarousel /> : <Gallery />}
+        </div>
+      </section>
+
       {/* 오시는 길 섹션 */}
       <section className="section location">
         <div className="section-inner">
@@ -1548,14 +1556,6 @@ function Wedding() {
               </div>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* 갤러리 섹션 */}
-      <section className={`section gallery ${galleryVariant}`}>
-        <div className="section-inner">
-          <p className="section-title-en fade-in">Gallery</p>
-          {isVariantC ? <GalleryCarousel /> : <Gallery />}
         </div>
       </section>
 
