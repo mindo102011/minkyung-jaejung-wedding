@@ -1273,7 +1273,7 @@ body {
 
 /* C안 달력 배경: B안 샌드 브라운보다 아주 살짝 밝게 */
 .calendar.minimal {
-  --cal-bg: #f0e3d5;
+  --cal-bg: #f4e9de;
 }
 
 .calendar.minimal .section-title-en {
