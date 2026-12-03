@@ -1286,7 +1286,7 @@ function CoverBottomD() {
         {groom.name} <span className="cover-amp">&</span> {bride.name}
       </p>
       <p className="cover-time cover-fade" style={{ animationDelay: '0.65s' }}>
-        {DAY_NAMES[weekday]}요일 {timeKo}
+        {DAY_NAMES[weekday]}요일 {timeKo} · {venue.shortName}
       </p>
     </div>
   )
@@ -1523,7 +1523,7 @@ function Wedding() {
                 {groom.name} <span className="cover-amp">&</span> {bride.name}
               </p>
               <p className="cover-time cover-fade" style={{ animationDelay: '0.6s' }}>
-                {DAY_NAMES[weekday]}요일 {timeKo}
+                {DAY_NAMES[weekday]}요일 {timeKo} · {venue.shortName}
               </p>
             </div>
           )}

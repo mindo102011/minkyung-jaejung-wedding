@@ -9,6 +9,7 @@ export const couple = {
 
 export const venue = {
   name: '호텔 앙코르 이비스 앰배서더 수원',
+  shortName: '이비스 앰배서더 수원', // 표지처럼 좁은 곳에 쓰는 짧은 이름
   hall: '15F 베르사이유 홀',
   address: '경기 수원시 팔달구 권광로 132',
   jibun: '경기 수원시 팔달구 인계동 1132-12번지',

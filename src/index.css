@@ -272,11 +272,11 @@ body {
 }
 
 .cover-time {
-  margin-top: 0.7rem;
+  margin-top: 0.8rem;
   font-family: 'Noto Serif KR', serif;
-  font-size: 0.62rem;
+  font-size: 0.76rem;
   font-weight: 300;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   opacity: 0.9;
 }
 
