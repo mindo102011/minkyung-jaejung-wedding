@@ -724,6 +724,8 @@ const isVariantB = variantParam === 'b'
 // D안: ?gallery=d — C안과 모두 같고 표지만 흑백으로 춤추는 갤러리 28번 사진
 const isVariantD = variantParam === 'd'
 const isVariantC = variantParam === 'c' || isVariantD
+// A안: ?gallery=a — 예전 기본 버전
+const isVariantA = !isVariantB && !isVariantC
 // 표지 미러볼: B안·C안은 흔들림 없이 제자리에서 빙글빙글 회전
 const spinningDisco = isVariantB || isVariantC
 const galleryVariant = isVariantB ? 'masonry' : isVariantC ? 'slides' : 'grid'
@@ -1531,7 +1533,8 @@ function Wedding() {
       </section>
 
       {/* 인사말 섹션 */}
-      <section className="section greeting">
+      {/* A안: 어릴 적 사진 바로 아래에서 달력 섹션이 이어지게 (아래 여백 없음) */}
+      <section className={`section greeting${isVariantA ? ' flush-bottom' : ''}`}>
         <div className="section-inner">
           <p className="section-title-en fade-in">Invitation</p>
           <Img
@@ -1562,6 +1565,23 @@ function Wedding() {
               <span className="parent-relation">딸</span>
               <strong>{bride.firstName}</strong>
             </div>
+          </div>
+          {/* 신랑·신부 어릴 적 사진 — A안: 화면 끝까지 붙인 두 장 / 그 외: 폴라로이드 */}
+          <div className={`greeting-kids${isVariantA ? ' overlay' : ''}`}>
+            {[
+              { key: 'groom', src: '/image/kid_groom.jpg', role: '신랑', name: groom.firstName },
+              { key: 'bride', src: '/image/kid_bride.jpg', role: '신부', name: bride.firstName },
+            ].map((p, i) => (
+              // 바깥 figure는 나타나는 움직임(fade-in), 안쪽 div는 폴라로이드 기울기
+              <figure key={p.key} className={`greeting-kid ${p.key} fade-in`} style={{ transitionDelay: `${0.2 + i * 0.15}s` }}>
+                <div className={isVariantA ? 'kid-photo' : 'polaroid'}>
+                  {/* 사진 틀: 안쪽 사진을 확대해도 틀 밖으로 넘치지 않게 잘라냄 */}
+                  <div className="kid-frame">
+                    <img src={p.src} width="720" height="960" loading="lazy" decoding="async" alt={`${p.role} ${p.name} 어릴 적 사진`} />
+                  </div>
+                </div>
+              </figure>
+            ))}
           </div>
         </div>
       </section>

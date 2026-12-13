@@ -390,6 +390,11 @@ body {
   padding-bottom: 5.65rem;
 }
 
+/* A안: 화면 끝까지 붙인 사진 아랫단이 다음(달력) 섹션 경계에 바로 닿게 */
+.greeting.flush-bottom .section-inner {
+  padding-bottom: 0;
+}
+
 /* 화면 너비 가득한 사진: 위아래 가장자리가 흰 배경으로 스며듦 (맨 아래 사진) */
 .fade-photo {
   display: block;
@@ -539,6 +544,110 @@ body {
   color: #6b6058;
   font-weight: 500;
   font-size: 1.1rem;
+}
+
+/* 신랑·신부 어릴 적 사진: 서로 반대로 살짝 기운 폴라로이드 두 장 */
+.greeting-kids {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.82rem;
+  /* 폴라로이드를 조금 크게: 섹션 좌우 여백(1.65rem) 안쪽으로 살짝 넓혀 씀 */
+  width: calc(100% + 0.47rem);
+  margin: 3.53rem -0.24rem 0;
+  padding: 0;
+}
+
+.greeting-kid {
+  margin: 0;
+}
+
+.polaroid {
+  /* 인스탁스 미니 필름처럼: 양옆 얇게, 위는 조금 더, 아래는 아주 두껍게
+     (% 여백은 카드 너비 기준이라 화면 크기가 달라도 비율이 그대로) */
+  padding: 8% 7% 24%;
+  background: #fcfcfa;
+  border-radius: 3px;
+  /* 테두리 가는 선 + 바닥에 붙은 듯 옅고 짧은 그림자 */
+  box-shadow:
+    0 0 0 1px rgba(74, 63, 56, 0.06),
+    0 1px 2px rgba(74, 63, 56, 0.08),
+    0 3px 8px rgba(74, 63, 56, 0.08);
+}
+
+.greeting-kid.groom .polaroid {
+  transform: rotate(-3deg) translateY(0.35rem);
+}
+
+.greeting-kid.bride .polaroid {
+  transform: rotate(3deg);
+}
+
+/* 사진이 카드에 살짝 들어가 박힌 느낌의 안쪽 그림자 */
+.polaroid .kid-frame {
+  position: relative;
+}
+
+.polaroid .kid-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), inset 0 1px 3px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+.polaroid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+/* 사진 틀: 확대한 사진이 틀 밖으로 넘치지 않게 */
+.kid-frame {
+  overflow: hidden;
+}
+
+/* 두 사진 모두 인물이 크게 보이게 확대. 기준점은 두 아이의 머리 윗선이 위에서 약 11%로 맞도록 잡음
+   신랑: 인물이 작게 찍혀서 더 크게 (발끝까지 보이는 한도) / 신부: 아이가 살짝 오른쪽이라 기준점도 오른쪽 */
+.greeting-kid.groom .kid-frame img {
+  transform: scale(1.6);
+  transform-origin: 50% 69%;
+}
+
+.greeting-kid.bride .kid-frame img {
+  transform: scale(1.2);
+  transform-origin: 55% 30%;
+}
+
+/* 두 사진 색감을 따뜻한 옛날 필름 색으로 맞춤
+   신랑: 누렇고 흐림 → 누런 기 덜고 또렷하게 / 신부: 푸르고 번들거림 → 따뜻하게, 밝은 반사 누름 */
+.greeting-kid.groom .polaroid img {
+  filter: sepia(0.18) saturate(0.85) contrast(1.08) brightness(1.02);
+}
+
+.greeting-kid.bride .polaroid img {
+  filter: sepia(0.3) saturate(0.82) contrast(0.98) brightness(1.02);
+}
+
+/* A안: 두 사진을 여백 없이 화면 끝까지 붙임 */
+.greeting-kids.overlay {
+  gap: 0;
+  width: calc(100% + 3.3rem);
+  margin: 4.71rem -1.65rem 0;
+  padding: 0;
+}
+
+.kid-photo {
+  position: relative;
+}
+
+.kid-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
 }
 
 /* 故 표기는 그리드 폭에 포함되지 않도록 이름 왼쪽에 띄워서 표시 */
@@ -1271,9 +1380,9 @@ body {
   color: var(--cal-accent);
 }
 
-/* C안 달력 배경: B안 샌드 브라운보다 아주 살짝 밝게 */
+/* C안 달력 배경: A안과 같은 밝기 */
 .calendar.minimal {
-  --cal-bg: #f4e9de;
+  --cal-bg: #f9f7f4;
 }
 
 .calendar.minimal .section-title-en {
@@ -1284,9 +1393,9 @@ body {
 .mc {
   width: 100%;
   margin: 0.71rem 0 2.35rem;
-  /* B안처럼 샌드 브라운 배경 위에 크림색 속지 */
+  /* 밝은 배경 위에 흰 속지 */
   padding: 1.88rem 0.94rem 1.41rem;
-  background: #fcf5ef;
+  background: #fff;
   font-family: 'Space Grotesk', 'Pretendard Variable', Pretendard, sans-serif;
   color: #222;
 }
@@ -1400,8 +1509,8 @@ body {
 
 /* C안 카운트다운: 같은 굵은 산세리프 */
 .calendar.minimal .countdown-item {
-  /* 달력 속지와 같은 크림색 */
-  background: #fcf5ef;
+  /* 달력 속지와 같은 흰색 */
+  background: #fff;
   border-radius: 0.59rem;
   box-shadow: none;
 }
