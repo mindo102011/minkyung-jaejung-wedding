@@ -1533,8 +1533,7 @@ function Wedding() {
       </section>
 
       {/* 인사말 섹션 */}
-      {/* A안: 어릴 적 사진 바로 아래에서 달력 섹션이 이어지게 (아래 여백 없음) */}
-      <section className={`section greeting${isVariantA ? ' flush-bottom' : ''}`}>
+      <section className="section greeting">
         <div className="section-inner">
           <p className="section-title-en fade-in">Invitation</p>
           <Img
@@ -1545,6 +1544,23 @@ function Wedding() {
             height="1320"
             alt="안녕하세요. 신랑 김재정, 신부 최민경입니다. 서로에게 가장 든든한 내 편을 만나 이제 한 집에서 살아가려 합니다. 둘이 합쳐 한 평생 잘 살아보겠습니다. 오셔서 맛있는 식사도 하시고, 저희의 새로운 출발을 응원해 주세요!"
           />
+          {/* 신랑·신부 어릴 적 사진 — A안: 화면 끝까지 붙인 두 장 / 그 외: 폴라로이드 */}
+          <div className={`greeting-kids${isVariantA ? ' overlay' : ''}`}>
+            {[
+              { key: 'groom', src: '/image/kid_groom.jpg', role: '신랑', name: groom.firstName },
+              { key: 'bride', src: '/image/kid_bride.jpg', role: '신부', name: bride.firstName },
+            ].map((p, i) => (
+              // 바깥 figure는 나타나는 움직임(fade-in), 안쪽 div는 폴라로이드 기울기
+              <figure key={p.key} className={`greeting-kid ${p.key} fade-in`} style={{ transitionDelay: `${0.2 + i * 0.15}s` }}>
+                <div className={isVariantA ? 'kid-photo' : 'polaroid'}>
+                  {/* 사진 틀: 안쪽 사진을 확대해도 틀 밖으로 넘치지 않게 잘라냄 */}
+                  <div className="kid-frame">
+                    <img src={p.src} width="720" height="960" loading="lazy" decoding="async" alt={`${p.role} ${p.name} 어릴 적 사진`} />
+                  </div>
+                </div>
+              </figure>
+            ))}
+          </div>
           <div className="greeting-parents fade-in" style={{ transitionDelay: '0.55s' }}>
             <div className="parent-row">
               <span className="parent-highlight">
@@ -1565,23 +1581,6 @@ function Wedding() {
               <span className="parent-relation">딸</span>
               <strong>{bride.firstName}</strong>
             </div>
-          </div>
-          {/* 신랑·신부 어릴 적 사진 — A안: 화면 끝까지 붙인 두 장 / 그 외: 폴라로이드 */}
-          <div className={`greeting-kids${isVariantA ? ' overlay' : ''}`}>
-            {[
-              { key: 'groom', src: '/image/kid_groom.jpg', role: '신랑', name: groom.firstName },
-              { key: 'bride', src: '/image/kid_bride.jpg', role: '신부', name: bride.firstName },
-            ].map((p, i) => (
-              // 바깥 figure는 나타나는 움직임(fade-in), 안쪽 div는 폴라로이드 기울기
-              <figure key={p.key} className={`greeting-kid ${p.key} fade-in`} style={{ transitionDelay: `${0.2 + i * 0.15}s` }}>
-                <div className={isVariantA ? 'kid-photo' : 'polaroid'}>
-                  {/* 사진 틀: 안쪽 사진을 확대해도 틀 밖으로 넘치지 않게 잘라냄 */}
-                  <div className="kid-frame">
-                    <img src={p.src} width="720" height="960" loading="lazy" decoding="async" alt={`${p.role} ${p.name} 어릴 적 사진`} />
-                  </div>
-                </div>
-              </figure>
-            ))}
           </div>
         </div>
       </section>

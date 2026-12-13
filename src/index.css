@@ -390,11 +390,6 @@ body {
   padding-bottom: 5.65rem;
 }
 
-/* A안: 화면 끝까지 붙인 사진 아랫단이 다음(달력) 섹션 경계에 바로 닿게 */
-.greeting.flush-bottom .section-inner {
-  padding-bottom: 0;
-}
-
 /* 화면 너비 가득한 사진: 위아래 가장자리가 흰 배경으로 스며듦 (맨 아래 사진) */
 .fade-photo {
   display: block;
@@ -546,14 +541,15 @@ body {
   font-size: 1.1rem;
 }
 
-/* 신랑·신부 어릴 적 사진: 서로 반대로 살짝 기운 폴라로이드 두 장 */
+/* 신랑·신부 어릴 적 사진 (손글씨 인사말과 부모님 이름 사이): 서로 반대로 살짝 기운 폴라로이드 두 장
+   위 간격은 손글씨의 아래 여백(3.29rem)이 맡고, 여기서는 아래 이름과의 간격만 */
 .greeting-kids {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.82rem;
   /* 폴라로이드를 조금 크게: 섹션 좌우 여백(1.65rem) 안쪽으로 살짝 넓혀 씀 */
   width: calc(100% + 0.47rem);
-  margin: 3.53rem -0.24rem 0;
+  margin: 0 -0.24rem 3.53rem;
   padding: 0;
 }
 
@@ -634,7 +630,7 @@ body {
 .greeting-kids.overlay {
   gap: 0;
   width: calc(100% + 3.3rem);
-  margin: 4.71rem -1.65rem 0;
+  margin: 0 -1.65rem 4.71rem;
   padding: 0;
 }
 
